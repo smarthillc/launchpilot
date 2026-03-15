@@ -455,7 +455,7 @@ export const ListSuppliersResponseItem = zod.object({
   contactEmail: zod.string().nullish(),
   contactPhone: zod.string().nullish(),
   commodities: zod.array(zod.string()).nullish(),
-  riskRating: zod.enum(["Green", "Yellow", "Red"]).nullish(),
+  riskRating: zod.enum(["Low", "Medium", "High"]).nullish(),
   qualityScore: zod.number().nullish(),
   deliveryScore: zod.number().nullish(),
   notes: zod.string().nullish(),
@@ -475,7 +475,7 @@ export const CreateSupplierBody = zod.object({
   contactEmail: zod.string().optional(),
   contactPhone: zod.string().optional(),
   commodities: zod.array(zod.string()).optional(),
-  riskRating: zod.enum(["Green", "Yellow", "Red"]).optional(),
+  riskRating: zod.enum(["Low", "Medium", "High"]).optional(),
   qualityScore: zod.number().optional(),
   deliveryScore: zod.number().optional(),
   notes: zod.string().optional(),
@@ -497,7 +497,7 @@ export const GetSupplierResponse = zod.object({
   contactEmail: zod.string().nullish(),
   contactPhone: zod.string().nullish(),
   commodities: zod.array(zod.string()).nullish(),
-  riskRating: zod.enum(["Green", "Yellow", "Red"]).nullish(),
+  riskRating: zod.enum(["Low", "Medium", "High"]).nullish(),
   qualityScore: zod.number().nullish(),
   deliveryScore: zod.number().nullish(),
   notes: zod.string().nullish(),
@@ -520,7 +520,7 @@ export const UpdateSupplierBody = zod.object({
   contactEmail: zod.string().optional(),
   contactPhone: zod.string().optional(),
   commodities: zod.array(zod.string()).optional(),
-  riskRating: zod.enum(["Green", "Yellow", "Red"]).optional(),
+  riskRating: zod.enum(["Low", "Medium", "High"]).optional(),
   qualityScore: zod.number().optional(),
   deliveryScore: zod.number().optional(),
   notes: zod.string().optional(),
@@ -535,7 +535,7 @@ export const UpdateSupplierResponse = zod.object({
   contactEmail: zod.string().nullish(),
   contactPhone: zod.string().nullish(),
   commodities: zod.array(zod.string()).nullish(),
-  riskRating: zod.enum(["Green", "Yellow", "Red"]).nullish(),
+  riskRating: zod.enum(["Low", "Medium", "High"]).nullish(),
   qualityScore: zod.number().nullish(),
   deliveryScore: zod.number().nullish(),
   notes: zod.string().nullish(),
@@ -555,7 +555,7 @@ export const ListProcessFlowsResponseItem = zod.object({
   programId: zod.number(),
   name: zod.string(),
   version: zod.number(),
-  status: zod.enum(["Draft", "Under Review", "Approved", "Superseded"]),
+  status: zod.enum(["Active", "Draft", "Under Review", "Approved", "Superseded"]),
   createdAt: zod.string(),
   updatedAt: zod.string(),
 });
@@ -571,7 +571,7 @@ export const CreateProcessFlowParams = zod.object({
 export const CreateProcessFlowBody = zod.object({
   name: zod.string(),
   version: zod.number().optional(),
-  status: zod.enum(["Draft", "Under Review", "Approved", "Superseded"]).optional(),
+  status: zod.enum(["Active", "Draft", "Under Review", "Approved", "Superseded"]).optional(),
 });
 
 /**
@@ -586,7 +586,7 @@ export const GetProcessFlowResponse = zod.object({
   programId: zod.number(),
   name: zod.string(),
   version: zod.number(),
-  status: zod.enum(["Draft", "Under Review", "Approved", "Superseded"]),
+  status: zod.enum(["Active", "Draft", "Under Review", "Approved", "Superseded"]),
   nodes: zod.array(
     zod.object({
       id: zod.number(),
@@ -646,7 +646,7 @@ export const UpdateProcessFlowParams = zod.object({
 export const UpdateProcessFlowBody = zod.object({
   name: zod.string().optional(),
   version: zod.number().optional(),
-  status: zod.enum(["Draft", "Under Review", "Approved", "Superseded"]).optional(),
+  status: zod.enum(["Active", "Draft", "Under Review", "Approved", "Superseded"]).optional(),
 });
 
 export const UpdateProcessFlowResponse = zod.object({
@@ -654,7 +654,7 @@ export const UpdateProcessFlowResponse = zod.object({
   programId: zod.number(),
   name: zod.string(),
   version: zod.number(),
-  status: zod.enum(["Draft", "Under Review", "Approved", "Superseded"]),
+  status: zod.enum(["Active", "Draft", "Under Review", "Approved", "Superseded"]),
   createdAt: zod.string(),
   updatedAt: zod.string(),
 });

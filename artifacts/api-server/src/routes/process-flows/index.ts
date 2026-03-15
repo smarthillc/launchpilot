@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { db, processFlowsTable, processNodesTable, processEdgesTable } from "@workspace/db";
 import {
   ListProcessFlowsParams,
@@ -147,7 +147,7 @@ router.put("/process-flows/:flowId/nodes/:nodeId", async (req, res): Promise<voi
   if (d.workstationId !== undefined) updateData.workstationId = d.workstationId;
   if (d.cycleTimeSeconds !== undefined) updateData.cycleTimeSeconds = d.cycleTimeSeconds;
   if (d.specialCharacteristics !== undefined) updateData.specialCharacteristics = d.specialCharacteristics;
-  const [node] = await db.update(processNodesTable).set(updateData).where(eq(processNodesTable.id, params.data.nodeId)).returning();
+  const [node] = await db.update(processNodesTable).set(updateData).where(and(eq(processNodesTable.id, params.data.nodeId), eq(processNodesTable.processFlowId, params.data.flowId))).returning();
   if (!node) {
     res.status(404).json({ error: "Process node not found" });
     return;
@@ -161,9 +161,9 @@ router.delete("/process-flows/:flowId/nodes/:nodeId", async (req, res): Promise<
     res.status(400).json({ error: params.error.message });
     return;
   }
-  await db.delete(processEdgesTable).where(eq(processEdgesTable.sourceNodeId, params.data.nodeId));
-  await db.delete(processEdgesTable).where(eq(processEdgesTable.targetNodeId, params.data.nodeId));
-  const [node] = await db.delete(processNodesTable).where(eq(processNodesTable.id, params.data.nodeId)).returning();
+  await db.delete(processEdgesTable).where(and(eq(processEdgesTable.sourceNodeId, params.data.nodeId), eq(processEdgesTable.processFlowId, params.data.flowId)));
+  await db.delete(processEdgesTable).where(and(eq(processEdgesTable.targetNodeId, params.data.nodeId), eq(processEdgesTable.processFlowId, params.data.flowId)));
+  const [node] = await db.delete(processNodesTable).where(and(eq(processNodesTable.id, params.data.nodeId), eq(processNodesTable.processFlowId, params.data.flowId))).returning();
   if (!node) {
     res.status(404).json({ error: "Process node not found" });
     return;
@@ -195,7 +195,7 @@ router.delete("/process-flows/:flowId/edges/:edgeId", async (req, res): Promise<
     res.status(400).json({ error: params.error.message });
     return;
   }
-  const [edge] = await db.delete(processEdgesTable).where(eq(processEdgesTable.id, params.data.edgeId)).returning();
+  const [edge] = await db.delete(processEdgesTable).where(and(eq(processEdgesTable.id, params.data.edgeId), eq(processEdgesTable.processFlowId, params.data.flowId))).returning();
   if (!edge) {
     res.status(404).json({ error: "Process edge not found" });
     return;

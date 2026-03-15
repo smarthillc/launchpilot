@@ -11,7 +11,7 @@ export const supplierSourcingTable = pgTable("supplier_sourcing", {
   rfqSentTo: jsonb("rfq_sent_to").$type<string[]>(),
   dataPacketSentDate: date("data_packet_sent_date"),
   dataPacketContents: text("data_packet_contents"),
-  quotesReceived: jsonb("quotes_received").$type<any[]>(),
+  quotesReceived: jsonb("quotes_received").$type<Record<string, unknown>[]>(),
   quoteDueDate: date("quote_due_date"),
   quoteComparisonNotes: text("quote_comparison_notes"),
   awardedSupplierId: integer("awarded_supplier_id").references(() => suppliersTable.id),

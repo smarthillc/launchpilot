@@ -1,9 +1,70 @@
 import { useGetProgram, useListBomItems, useListTooling, useGetPpap } from "@workspace/api-client-react";
 import type { BomItem, Tooling } from "@workspace/api-client-react";
 import { useWorkspaceStore } from "@/lib/store";
-import { Folder, FolderOpen, FileText, Settings, Truck, FileCheck, ChevronRight, ChevronDown, Wrench, ShoppingCart } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { Folder, FolderOpen, FileText, Settings, Truck, FileCheck, ChevronRight, ChevronDown, Wrench, ShoppingCart, Info, Copy, ExternalLink } from "lucide-react";
+import { useState, useRef, useEffect, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+
+interface ContextMenuState {
+  x: number;
+  y: number;
+  nodeName: string;
+  metadata?: Record<string, string | number | null | undefined>;
+}
+
+function ContextMenu({ menu, onClose }: { menu: ContextMenuState; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [onClose]);
+
+  const metaEntries = menu.metadata ? Object.entries(menu.metadata).filter(([, v]) => v != null) : [];
+
+  return (
+    <div
+      ref={ref}
+      className="fixed z-50 min-w-[220px] bg-slate-800 border border-slate-700 rounded-lg shadow-xl py-1 animate-in fade-in zoom-in-95 duration-150"
+      style={{ top: menu.y, left: menu.x }}
+    >
+      <div className="px-3 py-2 border-b border-slate-700">
+        <p className="text-xs text-slate-400 font-mono truncate">{menu.nodeName}</p>
+      </div>
+      {metaEntries.length > 0 && (
+        <div className="px-3 py-2 border-b border-slate-700 space-y-1">
+          {metaEntries.map(([key, val]) => (
+            <div key={key} className="flex justify-between text-xs">
+              <span className="text-slate-500">{key}</span>
+              <span className="text-slate-300 font-mono">{String(val)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      <button
+        onClick={() => { navigator.clipboard.writeText(menu.nodeName); onClose(); }}
+        className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-700/50 transition-colors"
+      >
+        <Copy size={12} /> Copy name
+      </button>
+      <button
+        onClick={() => { onClose(); }}
+        className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-700/50 transition-colors"
+      >
+        <ExternalLink size={12} /> Open in Dashboard
+      </button>
+      <button
+        onClick={() => { onClose(); }}
+        className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-700/50 transition-colors"
+      >
+        <Info size={12} /> View details
+      </button>
+    </div>
+  );
+}
 
 interface TreeNodeProps {
   name: string;
@@ -12,16 +73,23 @@ interface TreeNodeProps {
   isDefaultOpen?: boolean;
   statusColor?: string;
   onClick?: () => void;
+  metadata?: Record<string, string | number | null | undefined>;
 }
 
-function TreeNode({ name, icon: Icon, children, isDefaultOpen = false, statusColor, onClick }: TreeNodeProps) {
+function TreeNode({ name, icon: Icon, children, isDefaultOpen = false, statusColor, onClick, metadata }: TreeNodeProps) {
   const [isOpen, setIsOpen] = useState(isDefaultOpen);
+  const [ctxMenu, setCtxMenu] = useState<ContextMenuState | null>(null);
 
   return (
     <div className="select-none">
       <div
         className="flex items-center gap-2 py-1.5 px-2 hover:bg-slate-800/50 rounded cursor-pointer text-sm text-slate-300 transition-colors group"
         onClick={() => { setIsOpen(!isOpen); onClick?.(); }}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setCtxMenu({ x: e.clientX, y: e.clientY, nodeName: name, metadata });
+        }}
       >
         <span className="w-4 flex justify-center text-slate-500">
           {children ? (isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />) : null}
@@ -42,6 +110,7 @@ function TreeNode({ name, icon: Icon, children, isDefaultOpen = false, statusCol
           {children}
         </div>
       )}
+      {ctxMenu && <ContextMenu menu={ctxMenu} onClose={() => setCtxMenu(null)} />}
     </div>
   );
 }
@@ -65,7 +134,18 @@ function MakePartNode({ part }: { part: BomItem }) {
     : "slate";
 
   return (
-    <TreeNode name={`${part.partNumber} — ${part.partName}`} icon={Settings} statusColor={toolingStatus}>
+    <TreeNode
+      name={`${part.partNumber} — ${part.partName}`}
+      icon={Settings}
+      statusColor={toolingStatus}
+      metadata={{
+        "Part #": part.partNumber,
+        "Type": part.makeOrBuy ?? null,
+        "Status": part.status ?? null,
+        "Revision": part.revisionLevel ?? null,
+        "Commodity": part.commodityGroup ?? null,
+      }}
+    >
       <TreeNode name="Tooling" icon={Wrench} statusColor={toolingStatus}>
         {tooling?.map((tool: Tooling) => (
           <TreeNode
@@ -77,6 +157,12 @@ function MakePartNode({ part }: { part: BomItem }) {
               tool.overallStatus === "Behind" ? "red" :
               tool.overallStatus === "At Risk" ? "amber" : "slate"
             }
+            metadata={{
+              "Tool Type": tool.toolType,
+              "Builder": tool.toolBuilder ?? null,
+              "Location": tool.toolLocation ?? null,
+              "Status": tool.overallStatus ?? null,
+            }}
           />
         ))}
         {(!tooling || tooling.length === 0) && (
@@ -110,7 +196,18 @@ function BuyPartNode({ part }: { part: BomItem }) {
     : "slate";
 
   return (
-    <TreeNode name={`${part.partNumber} — ${part.partName}`} icon={Truck} statusColor={ppapStatus}>
+    <TreeNode
+      name={`${part.partNumber} — ${part.partName}`}
+      icon={Truck}
+      statusColor={ppapStatus}
+      metadata={{
+        "Part #": part.partNumber,
+        "Type": part.makeOrBuy ?? null,
+        "Status": part.status ?? null,
+        "Revision": part.revisionLevel ?? null,
+        "Commodity": part.commodityGroup ?? null,
+      }}
+    >
       <TreeNode name="Sourcing" icon={ShoppingCart}>
         <TreeNode name="RFQ Package" icon={FileText} />
         <TreeNode name="Supplier Quotes" icon={FileText} />
@@ -143,7 +240,7 @@ export function NavigatorTab() {
     <div className="h-full overflow-y-auto p-4 bg-slate-900/50">
       <div className="mb-4 pb-2 border-b border-slate-800">
         <h3 className="font-semibold text-slate-200">{program?.name || "Program Workspace"}</h3>
-        <p className="text-xs text-slate-500">Project Directory — {bomItems?.length || 0} parts</p>
+        <p className="text-xs text-slate-500">Project Directory — {bomItems?.length || 0} parts | Right-click for options</p>
       </div>
 
       <div className="space-y-1">

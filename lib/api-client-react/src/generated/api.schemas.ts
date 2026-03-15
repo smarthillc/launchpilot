@@ -33,9 +33,9 @@ export type CreateProgramBodyStatus =
   (typeof CreateProgramBodyStatus)[keyof typeof CreateProgramBodyStatus];
 
 export const CreateProgramBodyStatus = {
-  Green: "Green",
-  Yellow: "Yellow",
-  Red: "Red",
+  Low: "Low",
+  Medium: "Medium",
+  High: "High",
 } as const;
 
 export interface CreateProgramBody {
@@ -51,9 +51,9 @@ export type UpdateProgramBodyStatus =
   (typeof UpdateProgramBodyStatus)[keyof typeof UpdateProgramBodyStatus];
 
 export const UpdateProgramBodyStatus = {
-  Green: "Green",
-  Yellow: "Yellow",
-  Red: "Red",
+  Low: "Low",
+  Medium: "Medium",
+  High: "High",
 } as const;
 
 export interface UpdateProgramBody {
@@ -406,9 +406,9 @@ export type SupplierRiskRating =
   | null;
 
 export const SupplierRiskRating = {
-  Green: "Green",
-  Yellow: "Yellow",
-  Red: "Red",
+  Low: "Low",
+  Medium: "Medium",
+  High: "High",
 } as const;
 
 export interface Supplier {
@@ -442,9 +442,9 @@ export type CreateSupplierBodyRiskRating =
   (typeof CreateSupplierBodyRiskRating)[keyof typeof CreateSupplierBodyRiskRating];
 
 export const CreateSupplierBodyRiskRating = {
-  Green: "Green",
-  Yellow: "Yellow",
-  Red: "Red",
+  Low: "Low",
+  Medium: "Medium",
+  High: "High",
 } as const;
 
 export interface CreateSupplierBody {
@@ -465,9 +465,9 @@ export type UpdateSupplierBodyRiskRating =
   (typeof UpdateSupplierBodyRiskRating)[keyof typeof UpdateSupplierBodyRiskRating];
 
 export const UpdateSupplierBodyRiskRating = {
-  Green: "Green",
-  Yellow: "Yellow",
-  Red: "Red",
+  Low: "Low",
+  Medium: "Medium",
+  High: "High",
 } as const;
 
 export interface UpdateSupplierBody {
@@ -488,6 +488,7 @@ export type ProcessFlowStatus =
   (typeof ProcessFlowStatus)[keyof typeof ProcessFlowStatus];
 
 export const ProcessFlowStatus = {
+  Active: "Active",
   Draft: "Draft",
   Under_Review: "Under Review",
   Approved: "Approved",
@@ -508,6 +509,7 @@ export type CreateProcessFlowBodyStatus =
   (typeof CreateProcessFlowBodyStatus)[keyof typeof CreateProcessFlowBodyStatus];
 
 export const CreateProcessFlowBodyStatus = {
+  Active: "Active",
   Draft: "Draft",
   Under_Review: "Under Review",
   Approved: "Approved",
@@ -524,6 +526,7 @@ export type UpdateProcessFlowBodyStatus =
   (typeof UpdateProcessFlowBodyStatus)[keyof typeof UpdateProcessFlowBodyStatus];
 
 export const UpdateProcessFlowBodyStatus = {
+  Active: "Active",
   Draft: "Draft",
   Under_Review: "Under Review",
   Approved: "Approved",
@@ -540,6 +543,7 @@ export type ProcessFlowDetailStatus =
   (typeof ProcessFlowDetailStatus)[keyof typeof ProcessFlowDetailStatus];
 
 export const ProcessFlowDetailStatus = {
+  Active: "Active",
   Draft: "Draft",
   Under_Review: "Under Review",
   Approved: "Approved",

@@ -309,6 +309,88 @@ export function ProcessFlowTab() {
                 </Card>
               )}
 
+              <Card className="bg-red-950/20 border-red-900/50">
+                <CardHeader className="p-3 pb-0">
+                  <CardTitle className="text-xs text-red-400 flex items-center gap-2 uppercase tracking-wider">
+                    <ShieldAlert className="w-3 h-3" /> PFMEA Failure Modes
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-3 pt-2 text-sm text-slate-300">
+                  <div className="space-y-2 text-xs">
+                    {selectedFullData.nodeType === "OPERATION" ? (
+                      <>
+                        <div className="px-2 py-1.5 bg-slate-700/50 rounded flex justify-between">
+                          <span>Dimensional out of spec</span>
+                          <span className="text-amber-400 font-mono">RPN: 120</span>
+                        </div>
+                        <div className="px-2 py-1.5 bg-slate-700/50 rounded flex justify-between">
+                          <span>Surface finish defect</span>
+                          <span className="text-green-400 font-mono">RPN: 48</span>
+                        </div>
+                      </>
+                    ) : selectedFullData.nodeType === "INSPECTION" ? (
+                      <div className="px-2 py-1.5 bg-slate-700/50 rounded flex justify-between">
+                        <span>Measurement error</span>
+                        <span className="text-amber-400 font-mono">RPN: 80</span>
+                      </div>
+                    ) : (
+                      <p className="text-slate-500 italic">No failure modes for this node type</p>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-blue-950/20 border-blue-900/50">
+                <CardHeader className="p-3 pb-0">
+                  <CardTitle className="text-xs text-blue-400 flex items-center gap-2 uppercase tracking-wider">
+                    <FileText className="w-3 h-3" /> Control Plan Items
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-3 pt-2 text-sm text-slate-300">
+                  <div className="space-y-2 text-xs">
+                    {(selectedFullData.nodeType === "OPERATION" || selectedFullData.nodeType === "INSPECTION") ? (
+                      <>
+                        <div className="px-2 py-1.5 bg-slate-700/50 rounded">
+                          <div className="flex justify-between mb-1">
+                            <span className="text-slate-400">Characteristic</span>
+                            <span>Critical dimension</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-slate-400">Method</span>
+                            <span>100% measurement</span>
+                          </div>
+                        </div>
+                        <div className="px-2 py-1.5 bg-slate-700/50 rounded">
+                          <div className="flex justify-between mb-1">
+                            <span className="text-slate-400">Reaction Plan</span>
+                            <span>Quarantine & re-inspect</span>
+                          </div>
+                        </div>
+                      </>
+                    ) : (
+                      <p className="text-slate-500 italic">No control plan items for this node type</p>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-green-950/20 border-green-900/50">
+                <CardHeader className="p-3 pb-0">
+                  <CardTitle className="text-xs text-green-400 flex items-center gap-2 uppercase tracking-wider">
+                    <FileText className="w-3 h-3" /> Work Instructions
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-3 pt-2 text-sm text-slate-300">
+                  <div className="space-y-1 text-xs">
+                    {selectedFullData.operationDescription ? (
+                      <p>{selectedFullData.operationDescription}</p>
+                    ) : (
+                      <p className="text-slate-500 italic">No work instructions documented</p>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
               <Card className="bg-slate-800/50 border-slate-700">
                 <CardHeader className="p-3 pb-0">
                   <CardTitle className="text-xs text-slate-400 flex items-center gap-2 uppercase tracking-wider">
