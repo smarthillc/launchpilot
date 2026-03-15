@@ -1,0 +1,965 @@
+# LaunchPilot — APQP / Automotive Launch Management Platform
+
+## Build Prompt for Replit Agent
+
+-----
+
+## What This Is
+
+Build a full-stack web application called **LaunchPilot** — an AI-powered APQP (Advanced Product Quality Planning) and automotive program launch management platform. It is designed for automotive Program Managers, Quality Engineers, and Launch Teams who currently spend enormous amounts of time searching for documents, updating spreadsheets, and manually tracking launch readiness across disconnected systems.
+
+The platform has three core interface elements:
+
+1. **Chat Panel** (left side) — Conversational AI agent for querying, commanding, and interacting with program data
+1. **Workspace Panel** (right side) — Dynamic display area that renders folder navigation, dashboards, data tables, and the process flow builder
+1. **Process Flow Builder** — A chat-driven interactive node-graph system for building and managing manufacturing process flows, which serves as the connective backbone linking BOM, tooling, supplier tracking, PFMEA, control plans, and work instructions
+
+-----
+
+## Tech Stack
+
+- **Frontend**: React + TypeScript
+- **Styling**: Tailwind CSS
+- **Node Graph Rendering**: React Flow (reactflow) for the process flow builder
+- **Charts/Dashboards**: Recharts for dashboard visualizations
+- **Backend**: Node.js + Express (or Next.js API routes)
+- **Database**: PostgreSQL (use Replit’s built-in PostgreSQL or Neon)
+- **ORM**: Prisma
+- **AI**: Anthropic Claude API (claude-sonnet-4-20250514) for the chat agent
+- **Auth**: Simple session-based auth (email + password) for MVP
+- **File Storage**: Replit object storage or local filesystem for MVP
+
+-----
+
+## Database Schema (Core Tables)
+
+Design the Prisma schema around these entities and relationships:
+
+### Program
+
+```
+Program {
+  id
+  name                    // e.g., "2027 MY Crossover — J78 Platform"
+  customer_oem            // GM, Ford, Stellantis, Toyota, Honda, BMW, etc.
+  plant_location
+  sop_date                // Start of Production — the anchor date
+  current_phase           // 1-5 (APQP phases)
+  status                  // Green / Yellow / Red
+  created_at
+  updated_at
+}
+```
+
+### BOM (Bill of Materials) — with Make/Buy Logic
+
+```
+BOMItem {
+  id
+  program_id              // FK → Program
+  part_number
+  part_name
+  parent_part_id          // FK → self (nullable, for sub-assemblies)
+  make_or_buy             // ENUM: "MAKE" | "BUY"
+  commodity_group         // e.g., "Plastics", "Stamping", "Electronics"
+  revision_level
+  status                  // Active / Pending Change / Obsolete
+  created_at
+  updated_at
+
+  // Relations
+  tooling       → Tooling[]          // if MAKE
+  sourcing      → SupplierSourcing   // if BUY
+  ppap_package  → PPAPPackage
+  process_nodes → ProcessNode[]      // links to process flow steps
+}
+```
+
+### Tooling (for MAKE parts)
+
+```
+Tooling {
+  id
+  bom_item_id             // FK → BOMItem
+  tool_type               // Injection Mold, Stamping Die, Weld Fixture, Check Fixture, etc.
+  tool_description
+  tool_builder             // vendor/shop name
+  tool_location            // where it's being built / where it will run
+  cavitation               // e.g., "2-cavity", "4-out"
+  
+  // Milestone Tracking (dates — planned vs actual)
+  design_release_planned
+  design_release_actual
+  steel_cut_planned
+  steel_cut_actual
+  t1_planned               // First tryout
+  t1_actual
+  t1_status                // Pass / Fail / Conditional
+  t1_notes
+  t2_planned               // Second tryout
+  t2_actual
+  t2_status
+  t2_notes
+  t3_tf_planned            // Final tryout (off-tool, off-process)
+  t3_tf_actual
+  t3_tf_status
+  t3_tf_notes
+  tool_approval_date
+  
+  overall_status           // On Track / At Risk / Behind / Complete
+  cost_quoted
+  cost_actual
+  po_number
+  created_at
+  updated_at
+}
+```
+
+### Supplier Sourcing (for BUY parts)
+
+```
+SupplierSourcing {
+  id
+  bom_item_id             // FK → BOMItem
+  
+  // Sourcing Pipeline Stages
+  rfq_sent_date
+  rfq_sent_to             // JSON array of supplier names invited to quote
+  data_packet_sent_date   // When drawings/specs/requirements were sent
+  data_packet_contents    // What was included (drawings, specs, volumes, etc.)
+  
+  quotes_received         // JSON array: [{supplier, price, tooling_cost, lead_time, notes}]
+  quote_due_date
+  quote_comparison_notes  // Commercial analysis summary
+  
+  awarded_supplier_id     // FK → Supplier (nullable until awarded)
+  award_date
+  award_rationale         // Why this supplier was selected
+  po_number
+  po_value
+  
+  // Post-Award Timeline
+  tool_kick_off_date
+  first_samples_due
+  first_samples_received
+  ppap_submission_due
+  ppap_submission_actual
+  ppap_status             // Not Started / In Progress / Submitted / Approved / Rejected / Interim
+  
+  overall_status          // RFQ Phase / Quoting / Awarded / Tooling / Sampling / PPAP / Production Ready
+  created_at
+  updated_at
+}
+```
+
+### Supplier
+
+```
+Supplier {
+  id
+  name
+  code                    // Internal supplier code
+  location
+  contact_name
+  contact_email
+  contact_phone
+  commodities             // What they supply (JSON array)
+  risk_rating             // Green / Yellow / Red
+  quality_score           // 0-100
+  delivery_score          // 0-100
+  notes
+  created_at
+  updated_at
+  
+  // Relations
+  sourcing_awards → SupplierSourcing[]
+}
+```
+
+### Process Flow (Node Graph Data Model)
+
+```
+ProcessFlow {
+  id
+  program_id              // FK → Program
+  name                    // e.g., "Main Assembly Process Flow"
+  version
+  status                  // Draft / Under Review / Approved / Superseded
+  created_at
+  updated_at
+  
+  // Relations
+  nodes → ProcessNode[]
+  edges → ProcessEdge[]
+}
+
+ProcessNode {
+  id
+  process_flow_id         // FK → ProcessFlow
+  
+  // Node Display Properties
+  node_type               // ENUM: "OPERATION" | "INSPECTION" | "TRANSPORT" | "STORAGE" | "DELAY" | "REWORK" | "DECISION" | "RECEIVE" | "SHIP"
+  step_number             // e.g., 10, 20, 30 (standard 10-increment)
+  operation_name          // e.g., "Injection Molding", "Ultrasonic Welding", "CMM Inspection"
+  operation_description   // Detailed description
+  
+  // Position on the canvas
+  position_x
+  position_y
+  
+  // Linked Data
+  bom_items               // FK[] → BOMItem (which parts are involved at this step)
+  workstation_id          // Where this happens (line, cell, station)
+  cycle_time_seconds
+  
+  // APQP Linkages (this is where the magic happens)
+  pfmea_steps             → PFMEAStep[]        // PFMEA failure modes at this operation
+  control_plan_items      → ControlPlanItem[]   // What's controlled/inspected here
+  work_instructions       → WorkInstruction[]   // Operator instructions for this step
+  tooling_used            → Tooling[]           // What tooling/fixtures are used
+  special_characteristics // Any critical/significant characteristics at this step
+  
+  created_at
+  updated_at
+}
+
+ProcessEdge {
+  id
+  process_flow_id         // FK → ProcessFlow
+  source_node_id          // FK → ProcessNode
+  target_node_id          // FK → ProcessNode
+  edge_type               // "STANDARD" | "REWORK_LOOP" | "DECISION_YES" | "DECISION_NO" | "SCRAP"
+  label                   // Optional text on the edge
+  created_at
+}
+```
+
+### PPAP Package
+
+```
+PPAPPackage {
+  id
+  bom_item_id             // FK → BOMItem
+  submission_level         // 1-5
+  customer_due_date
+  
+  // 18 Elements — each has a status and optional linked document
+  design_records_status                 // NOT_STARTED | IN_PROGRESS | COMPLETE | SUBMITTED | APPROVED | REJECTED | NA
+  design_records_document_id
+  auth_eng_change_status
+  auth_eng_change_document_id
+  customer_eng_approval_status
+  customer_eng_approval_document_id
+  dfmea_status
+  dfmea_document_id
+  process_flow_status
+  process_flow_document_id
+  pfmea_status
+  pfmea_document_id
+  control_plan_status
+  control_plan_document_id
+  msa_status
+  msa_document_id
+  dimensional_results_status
+  dimensional_results_document_id
+  material_test_results_status
+  material_test_results_document_id
+  initial_process_studies_status        // Cpk/Ppk
+  initial_process_studies_document_id
+  qualified_lab_status
+  qualified_lab_document_id
+  aar_status                            // Appearance Approval Report
+  aar_document_id
+  sample_parts_status
+  sample_parts_document_id
+  master_sample_status
+  master_sample_document_id
+  checking_aids_status
+  checking_aids_document_id
+  customer_specific_status
+  customer_specific_document_id
+  psw_status                            // Part Submission Warrant
+  psw_document_id
+  
+  overall_status                        // Auto-calculated from element statuses
+  created_at
+  updated_at
+}
+```
+
+### Supporting Tables
+
+```
+OpenIssue {
+  id
+  program_id
+  bom_item_id             // nullable
+  process_node_id         // nullable — links issue to a process step
+  title
+  description
+  severity                // Critical / Major / Minor
+  status                  // Open / Containment / Root Cause / Corrective Action / Verified / Closed
+  owner
+  due_date
+  containment_action
+  root_cause
+  corrective_action
+  verification_notes
+  created_at
+  updated_at
+}
+
+Milestone {
+  id
+  program_id
+  name
+  sop_offset_weeks        // e.g., -24 means SOP minus 24 weeks
+  planned_date
+  actual_date
+  status                  // On Track / At Risk / Late / Complete
+  notes
+}
+
+Document {
+  id
+  program_id
+  bom_item_id             // nullable
+  process_node_id         // nullable
+  name
+  file_path
+  file_type               // PDF, XLSX, DOCX, PPTX, JPG, etc.
+  category                // PPAP, Tooling, Quality, Meeting Minutes, etc.
+  version
+  uploaded_by
+  uploaded_at
+}
+
+ChatMessage {
+  id
+  program_id
+  user_id
+  role                    // "user" | "assistant"
+  content
+  workspace_action        // JSON — what the workspace should display in response
+  created_at
+}
+```
+
+-----
+
+## Layout & UI Design
+
+### Overall Layout
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  LaunchPilot    [Program Selector ▾]    [Search]    [User ▾]   │
+├──────────────────────┬──────────────────────────────────────────┤
+│                      │                                          │
+│    CHAT PANEL        │         WORKSPACE PANEL                  │
+│    (400px width)     │         (remaining width)                │
+│                      │                                          │
+│  ┌────────────────┐  │  ┌─ Workspace Tab Bar ────────────────┐  │
+│  │ Chat messages  │  │  │ [Navigator] [Dashboard] [Process   │  │
+│  │ scroll area    │  │  │                         Flow]      │  │
+│  │                │  │  ├────────────────────────────────────┤  │
+│  │                │  │  │                                    │  │
+│  │                │  │  │   Dynamic content area              │  │
+│  │                │  │  │                                    │  │
+│  │                │  │  │   - Folder tree + file preview     │  │
+│  │                │  │  │   - Dashboard charts/tables        │  │
+│  │                │  │  │   - React Flow node graph          │  │
+│  │                │  │  │   - Detail views                   │  │
+│  │                │  │  │                                    │  │
+│  │                │  │  │                                    │  │
+│  ├────────────────┤  │  │                                    │  │
+│  │ [Chat input  ] │  │  │                                    │  │
+│  │ [Send button ] │  │  └────────────────────────────────────┘  │
+│  └────────────────┘  │                                          │
+├──────────────────────┴──────────────────────────────────────────┤
+│  Status Bar: Program J78 │ Phase 3 │ SOP: Mar 2027 │ 42 weeks  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Color Palette & Design Language
+
+- Background: Dark navy/charcoal (#0F172A or #1E293B) — this is used in war rooms and plant offices, often on large screens. Dark backgrounds reduce glare.
+- Cards/panels: Slate (#334155) with subtle borders
+- Accent/Primary: Electric blue (#3B82F6)
+- Success/On Track: Green (#22C55E)
+- Warning/At Risk: Amber (#F59E0B)
+- Critical/Past Due: Red (#EF4444)
+- Text: White (#F8FAFC) primary, gray (#94A3B8) secondary
+- Font: Inter or system sans-serif
+- The vibe is: mission control / flight deck — information-dense but organized
+
+-----
+
+## Feature Specifications
+
+### Feature 1: Chat Panel
+
+The chat is the primary interface. It connects to Claude’s API as the AI backbone.
+
+**System Prompt for the Chat Agent:**
+
+```
+You are LaunchPilot, an automotive APQP and program launch management agent embedded in a platform with a visual workspace.
+
+WHAT YOU KNOW:
+- AIAG APQP phases 1-5 and all standard deliverables per phase
+- PPAP 18 elements per AIAG/IATF 16949
+- OEM-specific requirements for GM, Ford, Stellantis, Toyota, Honda
+- Automotive launch milestone cadence (PKO → TKO → T1/T2/T3 → PPAP → R@R → SOP)
+- Make/Buy BOM management, tooling progression, supplier sourcing pipelines
+- Process flow, PFMEA, Control Plan relationships
+- Statistical concepts: Cpk, Ppk, MSA, GR&R
+- Quality tools: 8D, 5-Why, Ishikawa, FMEA severity/occurrence/detection ratings
+
+WHAT YOU CAN DO:
+You have access to the platform database. When the user asks questions or gives commands, you should:
+1. Query the database to get real, current data
+2. Respond with direct, quantified answers
+3. Trigger workspace actions to display relevant views
+
+WORKSPACE COMMANDS:
+When your response should update the workspace, include a JSON block in your response wrapped in <workspace_action> tags:
+
+<workspace_action>
+{
+  "type": "navigate",           // Show folder/file navigator
+  "path": "/Program/Phase 3/"  // Navigate to this path
+}
+</workspace_action>
+
+<workspace_action>
+{
+  "type": "dashboard",
+  "view": "program_health",     // program_health | ppap_matrix | timing_gantt | open_issues | supplier_risk | bom_tracker
+  "program_id": "xxx",
+  "filters": {}
+}
+</workspace_action>
+
+<workspace_action>
+{
+  "type": "process_flow",
+  "action": "open",             // open | add_node | remove_node | connect | update_node | highlight
+  "flow_id": "xxx",
+  "params": {}
+}
+</workspace_action>
+
+<workspace_action>
+{
+  "type": "detail",
+  "entity": "ppap_package",     // ppap_package | open_issue | tooling | sourcing | bom_item
+  "id": "xxx"
+}
+</workspace_action>
+
+RESPONSE STYLE:
+- Lead with the direct answer. No fluff.
+- Quantify everything: "8 of 18 PPAP elements complete" not "good progress on PPAP"
+- Frame timing relative to SOP: "That puts T3 at SOP-12, which gives us 4 weeks of margin before PPAP submission at SOP-8"
+- Offer 2-3 concrete next actions
+- Use automotive vocabulary naturally: PFMEA, DVP&R, Cpk, GP-12, R@R, PSW — never simplify these
+- When something is at risk, say so directly and suggest mitigation
+
+BOM INTELLIGENCE:
+When discussing BOM items, always consider the make/buy classification:
+- MAKE parts → Track tooling status (design → steel cut → T1 → T2 → T3/Tf → approval). Flag if any tryout failed or is late.
+- BUY parts → Track sourcing pipeline (RFQ → quotes → award → tooling at supplier → samples → PPAP). Flag if any stage is overdue or supplier risk is elevated.
+- For both → Track PPAP element completion status
+
+PROCESS FLOW INTELLIGENCE:
+The process flow is the backbone. When users discuss process changes:
+- Understand that adding/removing/modifying a process step has cascading impacts on PFMEA, Control Plan, and Work Instructions
+- Flag these cascading impacts proactively
+- When a user describes a process in chat, offer to build or update the node graph
+- Maintain step numbering convention (increments of 10: 10, 20, 30...)
+
+PROACTIVE BEHAVIOR:
+- If data is stale (not updated in >2 weeks), mention it
+- If a milestone is approaching within 2 weeks with incomplete prerequisites, alert
+- If a tooling tryout failed and downstream dates haven't been adjusted, flag it
+- If a supplier has multiple open issues or late deliveries, escalate their risk rating
+- Connect dots: "This dimensional issue at Step 30 (welding) might be related to the fixture tolerance issue logged last month"
+```
+
+**Chat Implementation:**
+
+- Messages stream in real-time (use Claude’s streaming API)
+- Parse `<workspace_action>` blocks from the agent’s response and route them to the Workspace
+- Maintain chat history per program in the database
+- Show typing indicators while the agent is responding
+- Support file uploads in chat (drag-and-drop) — agent can reference uploaded files
+
+### Feature 2: Workspace — Navigator Tab
+
+A file/folder tree on the left side of the workspace with a preview panel on the right.
+
+**Folder Structure (auto-generated per program):**
+
+```
+📁 [Program Name]
+├── 📁 Program Management
+│   ├── 📄 Master Timing Chart
+│   ├── 📄 Team Contacts
+│   └── 📁 Meeting Minutes
+├── 📁 BOM
+│   ├── 📁 MAKE Parts
+│   │   ├── 📁 [Part Number] — [Part Name]
+│   │   │   ├── 📁 Tooling
+│   │   │   │   ├── 📄 Tool Design / Drawing
+│   │   │   │   ├── 📄 T1 Report
+│   │   │   │   ├── 📄 T2 Report
+│   │   │   │   └── 📄 T3/Tf Report
+│   │   │   └── 📁 PPAP
+│   │   │       ├── 📄 [Each of 18 elements]
+│   │   │       └── 📄 PSW
+│   │   └── ...
+│   └── 📁 BUY Parts
+│       ├── 📁 [Part Number] — [Part Name]
+│       │   ├── 📁 Sourcing
+│       │   │   ├── 📄 RFQ Package
+│       │   │   ├── 📄 Supplier Quotes
+│       │   │   ├── 📄 Award Letter / PO
+│       │   │   └── 📄 Supplier Timeline
+│       │   └── 📁 PPAP
+│       │       ├── 📄 [Each of 18 elements]
+│       │       └── 📄 PSW
+│       └── ...
+├── 📁 Process Engineering
+│   ├── 📄 Process Flow Diagram
+│   ├── 📄 PFMEA
+│   ├── 📄 Control Plan
+│   └── 📄 Work Instructions
+├── 📁 Quality
+│   ├── 📁 Open Issues / 8D Reports
+│   ├── 📄 Inspection Data
+│   └── 📄 Customer Complaints
+└── 📁 Phase Gate Records
+    ├── 📄 Phase 1 Sign-Off
+    ├── 📄 Phase 2 Sign-Off
+    └── ...
+```
+
+- Folders show status badges (green/yellow/red circles)
+- Files show last-modified date and who uploaded them
+- Click a file to preview in the right portion of the workspace
+- Right-click context menu: Download, View History, Replace, Delete
+
+### Feature 3: Workspace — Dashboard Tab
+
+Multiple dashboard views, selectable via a sub-nav or triggered by chat commands.
+
+**Dashboard Views:**
+
+**A. Program Health Scorecard**
+
+- One card per major category: Timing, BOM/Sourcing, Tooling, PPAP, Open Issues, Process Readiness
+- Each card shows: Status (R/Y/G), key metric, trend arrow, count of action items
+- Click a card to drill into that area
+- Top bar shows: Program name, SOP date, weeks remaining, current phase
+
+**B. BOM Tracker (Make/Buy Split)**
+
+- Table with columns: Part Number, Part Name, Make/Buy, Status, Key Milestone, Days Until Due, Risk
+- Filterable by: Make/Buy, Commodity, Status, Supplier, Risk Level
+- For MAKE parts: shows current tooling phase (T1/T2/T3) and next action
+- For BUY parts: shows current sourcing phase (RFQ/Quoting/Awarded/Sampling/PPAP) and next action
+- Summary bar at top: “X of Y MAKE parts tool-approved | X of Y BUY parts sourced and awarded”
+- Color-code rows by risk
+
+**C. PPAP Matrix**
+
+- Rows = Part Numbers (grouped by Make/Buy)
+- Columns = 18 PPAP elements
+- Cells = Status dot (gray=N/A, white=not started, blue=in progress, yellow=submitted, green=approved, red=rejected)
+- Click a cell to see the linked document or open the detail view
+- Summary row: % complete per element across all parts
+- Summary column: % complete per part across all elements
+- Filter by: supplier, commodity, status, due date
+
+**D. Timing Gantt**
+
+- Horizontal timeline with SOP as the right anchor
+- Rows = Major milestones and part-level milestones
+- Bars show planned vs. actual
+- Diamonds for milestone events (filled=complete, outline=upcoming, red=late)
+- Critical path highlighting
+- Today line
+- Hover for details, click to edit dates
+
+**E. Open Issues Tracker**
+
+- Table: Issue #, Title, Part, Process Step, Severity, Status, Owner, Due Date, Days Open
+- Sortable and filterable on every column
+- Status workflow: Open → Containment → Root Cause → Corrective Action → Verified → Closed
+- Click to expand full 8D detail
+- Summary chart: waterfall of open vs closed over time
+
+**F. Supplier Scorecard**
+
+- Row per supplier
+- Columns: Parts Supplied, Sourcing Status, PPAP Status, Quality Score, Delivery Score, Overall Risk
+- Expandable to show all parts from that supplier with individual statuses
+- Risk heatmap overlay option
+
+### Feature 4: Process Flow Builder (THE CENTERPIECE)
+
+This is the most innovative feature. It’s a **chat-driven interactive node graph** built with React Flow.
+
+**How It Works:**
+
+The user can build and modify their manufacturing process flow either by:
+
+1. **Chatting** — “Add an injection molding operation after receiving, then a trimming step, then a visual inspection”
+1. **Direct manipulation** — Dragging nodes, drawing edges, clicking to edit on the canvas
+1. **Importing** — Pasting or uploading an existing process flow (from Excel or text)
+
+**Node Types (with distinct visual shapes/icons):**
+
+|Type      |Shape                |Icon              |Color     |
+|----------|---------------------|------------------|----------|
+|RECEIVE   |Rounded rectangle    |📥 Incoming arrow  |Gray      |
+|OPERATION |Rectangle            |⚙️ Gear            |Blue      |
+|INSPECTION|Diamond              |🔍 Magnifying glass|Green     |
+|TRANSPORT |Arrow/parallelogram  |🚚 Truck           |Light gray|
+|STORAGE   |Triangle (inverted)  |📦 Box             |Gray      |
+|DELAY     |Half-circle (D shape)|⏳ Clock           |Amber     |
+|REWORK    |Rectangle with loop  |🔄 Loop arrow      |Orange    |
+|DECISION  |Diamond              |❓ Question mark   |Yellow    |
+|SHIP      |Rounded rectangle    |📤 Outgoing arrow  |Gray      |
+
+**Node Detail Panel (right side when a node is selected):**
+
+When you click a node, a detail panel slides out showing:
+
+```
+┌─────────────────────────────────┐
+│ Step 30: Ultrasonic Welding     │
+│ Type: OPERATION                 │
+├─────────────────────────────────┤
+│ Description:                    │
+│ Weld sub-assembly A to B using  │
+│ 20kHz ultrasonic welder         │
+│                                 │
+│ Cycle Time: 45 sec              │
+│ Workstation: Cell 3, Station 2  │
+├─────────────────────────────────┤
+│ 📋 Parts at this step:          │
+│   • Part #4455-A (MAKE)         │
+│   • Part #7890-B (BUY)         │
+├─────────────────────────────────┤
+│ ⚠️ PFMEA Failure Modes: (3)     │
+│   • Incomplete weld — Sev: 8   │
+│   • Horn misalignment — Sev: 6 │
+│   • Energy overload — Sev: 5   │
+│   [View Full PFMEA →]          │
+├─────────────────────────────────┤
+│ 📊 Control Plan Items: (2)      │
+│   • Weld energy monitoring      │
+│   • Pull test (1/hr)           │
+│   [View Control Plan →]        │
+├─────────────────────────────────┤
+│ 📄 Work Instructions:           │
+│   • WI-030-Rev3.pdf            │
+│   [View / Upload →]            │
+├─────────────────────────────────┤
+│ 🔧 Tooling:                     │
+│   • Weld horn #WH-030-A        │
+│   • Nest fixture #NF-030-A     │
+│   [View Tooling Status →]      │
+├─────────────────────────────────┤
+│ ⭐ Special Characteristics:     │
+│   • Weld strength (CC)         │
+│   [Critical — 100% monitoring] │
+└─────────────────────────────────┘
+```
+
+**Chat-Driven Process Flow Building:**
+
+The agent can interpret natural language commands and translate them into node graph operations:
+
+|User Says                                                                                                                                                          |Agent Does                                                                                                                      |
+|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|
+|“Start a new process flow for the bumper fascia program”                                                                                                           |Creates a new ProcessFlow, adds RECEIVE as step 10 and SHIP as the last step, opens the canvas                                  |
+|“The process is: receive material, injection mold, trim and deflash, flame treat, paint, inspection, then assemble to the bracket, final inspection, pack and ship”|Creates 9 nodes with appropriate types (OPERATION, INSPECTION, etc.), auto-connects them in sequence, numbers them 10-90        |
+|“Add a CMM inspection after the molding step”                                                                                                                      |Inserts an INSPECTION node between molding and trimming, renumbers downstream steps, creates new edges                          |
+|“There’s a rework loop at the paint step — if it fails visual, it goes back to flame treat”                                                                        |Adds a DECISION node after paint, creates a REWORK edge back to flame treat, creates a pass-forward edge to the next step       |
+|“Remove the storage step between trim and flame treat”                                                                                                             |Deletes the node, reconnects the edges, renumbers                                                                               |
+|“What failure modes should I consider at the welding step?”                                                                                                        |Agent suggests common PFMEA failure modes for ultrasonic welding based on automotive industry knowledge, offers to populate them|
+|“Link part #4455-A to the molding and trimming steps”                                                                                                              |Associates the BOM item with those ProcessNodes                                                                                 |
+|“Show me which steps don’t have control plan items yet”                                                                                                            |Highlights nodes on the canvas that have no linked ControlPlanItems (shows them in red/amber)                                   |
+
+**Visual Features:**
+
+- Nodes are draggable and auto-layout (dagre or elk layout algorithm)
+- Edges are animated when showing material flow
+- Rework loops shown as curved edges going backward
+- Decision nodes have labeled branches (Yes/No, Pass/Fail, OK/NG)
+- Minimap in the corner for large flows
+- Zoom and pan controls
+- Color-coding by status: nodes without linked PFMEA/Control Plan items are highlighted amber
+- Print/export to PDF for customer submissions (this IS PPAP Element 5)
+
+**Critical Design Point — The Process Flow as Connective Tissue:**
+
+The process flow is not just a diagram. It is the **relational backbone** that connects:
+
+```
+Process Flow Node (Step 30: Welding)
+    │
+    ├── BOM Items → Which parts are at this step → Make/Buy status → Tooling or Supplier status
+    │
+    ├── PFMEA → What can go wrong at this step → Severity × Occurrence × Detection = RPN
+    │
+    ├── Control Plan → How do we prevent/detect failure → Inspection method, frequency, reaction plan
+    │
+    ├── Work Instructions → How does the operator perform this step → Documents, visual aids
+    │
+    ├── Tooling/Equipment → What tools and fixtures are used → Status, maintenance, capability
+    │
+    ├── Special Characteristics → Any critical/significant dimensions → Enhanced monitoring requirements
+    │
+    └── Open Issues → Any problems at this step → 8D status, containment actions
+```
+
+When you update one, the system should flag impacts on the others. For example:
+
+- Adding a new process step → Agent asks: “Do you want me to create placeholder PFMEA entries and control plan items for this step?”
+- Changing a process step → Agent warns: “This step has 3 linked PFMEA failure modes and 2 control plan items. Those may need to be updated.”
+- An open issue at a process step → Agent highlights that node in red on the graph and shows the issue count badge
+
+-----
+
+## Feature 5: BOM Management View
+
+A dedicated BOM view accessible from the Dashboard tab or via chat.
+
+**BOM Tree View:**
+
+```
+📦 Final Assembly: Front Bumper Module (#FB-ASM-001)
+├── 🔧 [MAKE] Bumper Fascia (#4455-A) ──── Tooling: T2 Complete ✅ │ PPAP: 8/18 🟡
+│   └── Tooling: 2-cavity injection mold @ Tool Shop ABC
+│       T1: ✅ Week 34 │ T2: ✅ Week 38 │ T3: ⬜ Week 42 (planned)
+├── 🛒 [BUY] Grille Assembly (#7890-B) ──── Sourcing: Awarded ✅ │ PPAP: 3/18 🟡
+│   └── Supplier: XYZ Plastics │ PO: PO-23456 │ Samples due: Week 40
+├── 🛒 [BUY] Fog Lamp Kit (#FL-001) ──── Sourcing: Quoting 🟡 │ PPAP: 0/18 ⬜
+│   └── RFQ sent to: Supplier A, Supplier B, Supplier C │ Quotes due: Week 36
+├── 🔧 [MAKE] Bracket — Upper (#BRK-UP-001) ──── Tooling: T1 ❌ (failed) 🔴
+│   └── Tooling: Progressive stamping die @ Die Maker DEF
+│       T1: ❌ Week 36 (cracking at Form 3) │ Re-cut in progress │ T1b: Week 39
+└── 🛒 [BUY] Hardware Kit (#HW-001) ──── Sourcing: Production Ready ✅ │ PPAP: 18/18 ✅
+    └── Supplier: FastenerCo │ PPAP Approved Week 30
+```
+
+**Make/Buy Decision Tracking:**
+
+- When a user adds a BOM item, the system asks: “Is this a MAKE or BUY part?”
+- Based on the answer, it creates either a Tooling record (MAKE) or SupplierSourcing record (BUY) automatically
+- The chat agent can help with this: “Add part number 5566-C, side marker lamp, it’s a buy part, we’re sourcing it from two candidates”
+
+**BOM-to-Process-Flow Linking:**
+
+- From the BOM view, click a part to see which process steps it touches
+- The process flow highlights those nodes
+- From a process node, see which BOM items flow through it
+
+-----
+
+## API Routes (Backend)
+
+Build RESTful API routes for all CRUD operations:
+
+```
+// Programs
+GET    /api/programs
+POST   /api/programs
+GET    /api/programs/:id
+PUT    /api/programs/:id
+
+// BOM
+GET    /api/programs/:id/bom
+POST   /api/programs/:id/bom
+PUT    /api/bom/:id
+DELETE /api/bom/:id
+
+// Tooling (for MAKE parts)
+GET    /api/bom/:id/tooling
+POST   /api/bom/:id/tooling
+PUT    /api/tooling/:id
+
+// Supplier Sourcing (for BUY parts)
+GET    /api/bom/:id/sourcing
+POST   /api/bom/:id/sourcing
+PUT    /api/sourcing/:id
+
+// Suppliers
+GET    /api/suppliers
+POST   /api/suppliers
+GET    /api/suppliers/:id
+PUT    /api/suppliers/:id
+
+// Process Flows
+GET    /api/programs/:id/process-flows
+POST   /api/programs/:id/process-flows
+GET    /api/process-flows/:id           // includes nodes and edges
+PUT    /api/process-flows/:id
+POST   /api/process-flows/:id/nodes
+PUT    /api/process-flows/:id/nodes/:nodeId
+DELETE /api/process-flows/:id/nodes/:nodeId
+POST   /api/process-flows/:id/edges
+DELETE /api/process-flows/:id/edges/:edgeId
+
+// PPAP
+GET    /api/bom/:id/ppap
+PUT    /api/ppap/:id
+
+// Open Issues
+GET    /api/programs/:id/issues
+POST   /api/programs/:id/issues
+PUT    /api/issues/:id
+
+// Milestones
+GET    /api/programs/:id/milestones
+PUT    /api/milestones/:id
+
+// Documents
+GET    /api/programs/:id/documents
+POST   /api/programs/:id/documents      // file upload
+GET    /api/documents/:id
+
+// Chat
+GET    /api/programs/:id/chat
+POST   /api/programs/:id/chat           // sends message, gets AI response
+
+// Dashboards (computed/aggregated)
+GET    /api/programs/:id/dashboard/health
+GET    /api/programs/:id/dashboard/ppap-matrix
+GET    /api/programs/:id/dashboard/timing
+GET    /api/programs/:id/dashboard/bom-status
+```
+
+-----
+
+## Chat → Database → Workspace Flow
+
+This is how the system works end-to-end:
+
+```
+1. User types in chat: "What's the tooling status on make parts for J78?"
+
+2. Frontend sends POST /api/programs/:id/chat with the message
+
+3. Backend constructs Claude API call:
+   - System prompt (as defined above)
+   - Includes current program context (name, SOP date, phase)
+   - Includes summary of relevant data by querying the database:
+     → Query all BOMItems where make_or_buy = "MAKE" and program_id = X
+     → Join with Tooling table to get current status
+   - Sends user message + context to Claude
+
+4. Claude responds with:
+   - Natural language answer: "You have 12 MAKE parts on J78. 4 are tool-approved,
+     5 are in T2 tryout, 2 are in T1, and 1 is in tool design. The bracket upper
+     (#BRK-UP-001) is your biggest risk — T1 failed at Week 36 and re-cut
+     pushes T2 to Week 41, which leaves no margin for T3 before PPAP at SOP-8."
+   - Workspace action:
+     <workspace_action>{"type":"dashboard","view":"bom_tracker","program_id":"xxx","filters":{"make_or_buy":"MAKE"}}</workspace_action>
+
+5. Frontend:
+   - Renders the chat response in the chat panel
+   - Parses the workspace_action
+   - Switches the workspace to the Dashboard tab, BOM Tracker view, filtered to MAKE parts
+   - User sees the data table with all make parts and their tooling status
+
+6. User clicks on the red-flagged bracket part in the table
+   → Workspace switches to Detail view showing the full Tooling record with T1 failure notes
+```
+
+-----
+
+## Seed Data (for Demo / Development)
+
+Create a seed script that populates a realistic demo program:
+
+**Program**: “2027 MY Crossover — J78 Platform”
+
+- Customer: GM
+- Plant: Springfield Assembly
+- SOP: March 15, 2027
+- Current Phase: 3
+
+**BOM** (10-15 parts mixing make and buy):
+
+|Part #    |Part Name          |Make/Buy|Status                      |
+|----------|-------------------|--------|----------------------------|
+|4455-A    |Front Bumper Fascia|MAKE    |T2 complete, T3 planned     |
+|4455-B    |Rear Bumper Fascia |MAKE    |T1 in progress              |
+|7890-B    |Grille Assembly    |BUY     |Awarded, tooling at supplier|
+|BRK-UP-001|Bracket Upper      |MAKE    |T1 failed, re-cut           |
+|BRK-LO-001|Bracket Lower      |MAKE    |T2 complete                 |
+|FL-001    |Fog Lamp Kit       |BUY     |Quoting phase               |
+|HW-001    |Hardware Kit       |BUY     |PPAP approved               |
+|EM-001    |Emblem / Badge     |BUY     |Awarded, samples due        |
+|TA-001    |Tow Hook Cover     |MAKE    |Tool design                 |
+|SEN-001   |Parking Sensor Kit |BUY     |RFQ sent                    |
+|RM-001    |Reinforcement Bar  |MAKE    |T2 in progress              |
+|ABS-001   |Absorber — Energy  |MAKE    |T1 complete                 |
+
+**Suppliers** (4-5):
+
+- ABC Molding (plastics)
+- XYZ Stamping (metal)
+- FastenerCo (hardware)
+- LightTech (lighting)
+- SensorWorks (electronics)
+
+**Process Flow** (12-15 nodes):
+10: Receive Material → 20: Injection Molding (fascia) → 30: Trim & Deflash → 40: Flame Treat → 50: Paint → 60: Paint Inspection → 70: Receive Purchased Components → 80: Sub-Assembly (bracket to fascia) → 90: Ultrasonic Welding → 100: Sensor Installation → 110: Final Assembly → 120: Final Inspection & CMM → 130: Packaging → 140: Ship
+
+**Open Issues** (5-6 realistic issues):
+
+- Chrome adhesion failure on grille (Critical, containment in place)
+- Bracket T1 cracking (Major, re-cut in progress)
+- Paint color match out of delta-E spec (Major, root cause analysis)
+- Fog lamp RFQ delayed — supplier B requesting more time (Minor)
+- Packaging spec not approved by customer (Minor, pending)
+
+**PPAP packages** with varying completion levels per part.
+
+-----
+
+## Key Implementation Notes for Replit
+
+1. **Start with the database schema and seed data.** Get the data model right first — everything else renders from it.
+1. **Build the chat integration early.** Even before the workspace views are pretty, get the Claude API connected so you can query data conversationally. The `<workspace_action>` parsing can be stubbed initially.
+1. **React Flow for the process flow builder is critical.** Install `reactflow` and build the custom node components early. Each node type needs its own visual component. The edge types (standard, rework loop, decision branch) need custom styling.
+1. **The workspace action parser is the glue.** Build a clean switch/router that takes the JSON from `<workspace_action>` blocks and maps them to workspace tab changes, filter applications, and detail view openings.
+1. **Make the BOM make/buy split drive the UI dynamically.** When `make_or_buy` is “MAKE”, show tooling columns/sections. When “BUY”, show sourcing pipeline columns/sections. This should be a single BOM table component that adapts its columns based on the data.
+1. **Dashboard charts should use real data from API endpoints**, not hardcoded. The `/dashboard/*` endpoints should run aggregation queries and return chart-ready data.
+1. **File uploads can be simple for MVP** — store files locally or in Replit object storage, track metadata in the Documents table. Don’t over-engineer this early.
+1. **Environment variables needed:**
+- `ANTHROPIC_API_KEY` — for Claude chat
+- `DATABASE_URL` — PostgreSQL connection string
+- `SESSION_SECRET` — for auth
+
+-----
+
+## What Success Looks Like
+
+When this platform is working, a Program Manager should be able to:
+
+1. Open the app and immediately see the health of all their programs (< 2 seconds)
+1. Ask “where are we on PPAP for the grille?” and get a quantified answer with the PPAP matrix displayed (< 10 seconds)
+1. Ask “add a new buy part to the BOM” and complete the entry conversationally (< 60 seconds vs. 10 minutes in Excel)
+1. Build a complete process flow by describing it in chat (< 5 minutes vs. hours in Visio)
+1. Click any process step and see the connected PFMEA, control plan, tooling, and open issues
+1. Prepare for a gate review by asking the agent to generate the package (< 5 minutes vs. 4-8 hours)
+1. Never have to ask “does anyone know where the latest _____ is?”
+
+The information finds them. Not the other way around.
