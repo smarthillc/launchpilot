@@ -100,7 +100,7 @@ export function PpapMatrix() {
                   </td>
                   {ELEMENTS.map(el => (
                     <td key={el.id} className="p-0 text-center border-l border-slate-800/30">
-                      <StatusDot status={part.elements[`${el.id}Status`] || 'NOT_STARTED'} label={el.label} />
+                      <StatusDot status={(part.elements as Record<string, string>)[el.id] || 'NOT_STARTED'} label={el.label} />
                     </td>
                   ))}
                 </tr>

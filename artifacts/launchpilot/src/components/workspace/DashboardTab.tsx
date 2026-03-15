@@ -2,6 +2,9 @@ import { useWorkspaceStore, type DashboardView } from "@/lib/store";
 import { HealthScorecard } from "./DashboardViews/HealthScorecard";
 import { BomTracker } from "./DashboardViews/BomTracker";
 import { PpapMatrix } from "./DashboardViews/PpapMatrix";
+import { TimingGantt } from "./DashboardViews/TimingGantt";
+import { OpenIssues } from "./DashboardViews/OpenIssues";
+import { SupplierScorecard } from "./DashboardViews/SupplierScorecard";
 import { Activity, Box, CheckSquare, Clock, AlertTriangle, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -9,7 +12,6 @@ const VIEWS: { id: DashboardView, label: string, icon: any }[] = [
   { id: 'program_health', label: 'Health', icon: Activity },
   { id: 'bom_tracker', label: 'BOM Tracker', icon: Box },
   { id: 'ppap_matrix', label: 'PPAP Matrix', icon: CheckSquare },
-  // Stubs for remaining views to satisfy completeness conceptually, but focused on the detailed ones above
   { id: 'timing_gantt', label: 'Timing', icon: Clock },
   { id: 'open_issues', label: 'Issues', icon: AlertTriangle },
   { id: 'supplier_scorecard', label: 'Suppliers', icon: Users },
@@ -20,12 +22,10 @@ export function DashboardTab() {
 
   return (
     <div className="h-full flex flex-col bg-slate-900 overflow-hidden relative">
-      {/* Abstract Tech Background Layer */}
       <div className="absolute inset-0 z-0 pointer-events-none opacity-5">
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#4f4f4f2e_1px,transparent_1px),linear-gradient(to_bottom,#4f4f4f2e_1px,transparent_1px)] bg-[size:14px_24px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)]"></div>
       </div>
 
-      {/* Sub-navigation */}
       <div className="flex border-b border-slate-800 bg-slate-900/80 backdrop-blur-md px-4 shrink-0 z-10 pt-2">
         {VIEWS.map(view => {
           const Icon = view.icon;
@@ -49,20 +49,13 @@ export function DashboardTab() {
         })}
       </div>
 
-      {/* View Content */}
       <div className="flex-1 overflow-hidden z-10">
         {activeDashboardView === 'program_health' && <HealthScorecard />}
         {activeDashboardView === 'bom_tracker' && <BomTracker />}
         {activeDashboardView === 'ppap_matrix' && <PpapMatrix />}
-        
-        {/* Placeholder for others */}
-        {['timing_gantt', 'open_issues', 'supplier_scorecard'].includes(activeDashboardView) && (
-          <div className="p-8 text-center text-slate-500 flex flex-col items-center justify-center h-full animate-in fade-in zoom-in-95">
-            <Activity className="w-16 h-16 mb-4 opacity-20" />
-            <h3 className="text-xl font-semibold mb-2 text-slate-300">View Under Construction</h3>
-            <p className="max-w-md">The {activeDashboardView.replace('_', ' ')} view is being wired up to the API. Use Health, BOM, or PPAP views for detailed data.</p>
-          </div>
-        )}
+        {activeDashboardView === 'timing_gantt' && <TimingGantt />}
+        {activeDashboardView === 'open_issues' && <OpenIssues />}
+        {activeDashboardView === 'supplier_scorecard' && <SupplierScorecard />}
       </div>
     </div>
   );

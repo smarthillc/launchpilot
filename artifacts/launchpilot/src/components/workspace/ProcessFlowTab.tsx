@@ -15,7 +15,7 @@ import { useGetProcessFlow, useListProcessFlows } from "@workspace/api-client-re
 import { useWorkspaceStore } from "@/lib/store";
 import { nodeTypes } from './ProcessNodes';
 import dagre from 'dagre';
-import { AlertCircle, FileText, Settings, ShieldAlert, Wrench } from 'lucide-react';
+import { FileText, Settings, ShieldAlert, Wrench } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '../ui/card';
 import { cn } from '@/lib/utils';
 
@@ -161,56 +161,61 @@ export function ProcessFlowTab() {
               <Card className="bg-slate-800/50 border-slate-700">
                 <CardHeader className="p-3 pb-0">
                   <CardTitle className="text-xs text-slate-400 flex items-center gap-2 uppercase tracking-wider">
-                    <Settings className="w-3 h-3" /> Details
+                    <Settings className="w-3 h-3" /> Operation Details
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-3 text-sm text-slate-300 space-y-2">
                   <p>{(selectedNode.data.fullData as any).operationDescription || 'No description provided.'}</p>
                   <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-slate-700/50 font-mono text-xs">
-                    <div>Cycle Time: <span className="text-blue-400">{(selectedNode.data.fullData as any).cycleTimeSeconds || '--'}s</span></div>
-                    <div>Station: <span className="text-blue-400">{(selectedNode.data.fullData as any).workstationId || '--'}</span></div>
+                    <div>Cycle Time: <span className="text-blue-400">{(selectedNode.data.fullData as any).cycleTimeSeconds ? `${(selectedNode.data.fullData as any).cycleTimeSeconds}s` : 'N/A'}</span></div>
+                    <div>Station: <span className="text-blue-400">{(selectedNode.data.fullData as any).workstationId || 'N/A'}</span></div>
+                    <div>Step #: <span className="text-blue-400">{(selectedNode.data.fullData as any).stepNumber}</span></div>
+                    <div>Node ID: <span className="text-blue-400">{(selectedNode.data.fullData as any).id}</span></div>
                   </div>
                 </CardContent>
               </Card>
 
-              <Card className="bg-red-950/20 border-red-900/50">
-                <CardHeader className="p-3 pb-0">
-                  <CardTitle className="text-xs text-red-400 flex items-center gap-2 uppercase tracking-wider">
-                    <ShieldAlert className="w-3 h-3" /> PFMEA Risks
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="p-3 pt-2 text-sm">
-                  <ul className="list-disc pl-4 space-y-1 text-slate-300 text-xs">
-                    <li>Incomplete weld <span className="text-red-400 font-mono ml-2">Sev: 8</span></li>
-                    <li>Horn misalignment <span className="text-amber-400 font-mono ml-2">Sev: 6</span></li>
-                  </ul>
-                  <button className="mt-3 text-xs text-blue-400 hover:text-blue-300">View Full PFMEA →</button>
-                </CardContent>
-              </Card>
+              {(selectedNode.data.fullData as any).specialCharacteristics && (
+                <Card className="bg-amber-950/20 border-amber-900/50">
+                  <CardHeader className="p-3 pb-0">
+                    <CardTitle className="text-xs text-amber-400 flex items-center gap-2 uppercase tracking-wider">
+                      <ShieldAlert className="w-3 h-3" /> Special Characteristics
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-3 pt-2 text-sm text-slate-300">
+                    <p className="text-xs">{(selectedNode.data.fullData as any).specialCharacteristics}</p>
+                  </CardContent>
+                </Card>
+              )}
+
+              {(selectedNode.data.fullData as any).bomItemIds && (selectedNode.data.fullData as any).bomItemIds.length > 0 && (
+                <Card className="bg-slate-800/50 border-slate-700">
+                  <CardHeader className="p-3 pb-0">
+                    <CardTitle className="text-xs text-slate-400 flex items-center gap-2 uppercase tracking-wider">
+                      <Wrench className="w-3 h-3" /> Linked BOM Items
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-3 pt-2 text-sm text-slate-300">
+                    <div className="space-y-1 text-xs font-mono">
+                      {(selectedNode.data.fullData as any).bomItemIds.map((id: number) => (
+                        <div key={id} className="px-2 py-1 bg-slate-700/50 rounded">BOM Item #{id}</div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
 
               <Card className="bg-slate-800/50 border-slate-700">
                 <CardHeader className="p-3 pb-0">
                   <CardTitle className="text-xs text-slate-400 flex items-center gap-2 uppercase tracking-wider">
-                    <Wrench className="w-3 h-3" /> Tooling & Equipment
+                    <FileText className="w-3 h-3" /> Node Metadata
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-3 pt-2 text-sm text-slate-300">
-                  <ul className="list-disc pl-4 space-y-1 text-xs font-mono">
-                    <li>Weld horn #WH-030-A</li>
-                    <li>Nest fixture #NF-030-A</li>
-                  </ul>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-slate-800/50 border-slate-700">
-                <CardHeader className="p-3 pb-0">
-                  <CardTitle className="text-xs text-slate-400 flex items-center gap-2 uppercase tracking-wider">
-                    <FileText className="w-3 h-3" /> Work Instructions
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="p-3 pt-2 text-sm">
-                  <div className="flex items-center gap-2 text-blue-400 hover:text-blue-300 cursor-pointer text-xs font-mono bg-blue-950/30 p-2 rounded border border-blue-900/50">
-                    <FileText className="w-3 h-3" /> WI-030-Rev3.pdf
+                  <div className="space-y-1 text-xs font-mono">
+                    <div className="flex justify-between"><span className="text-slate-500">Flow ID:</span> <span>{(selectedNode.data.fullData as any).processFlowId}</span></div>
+                    <div className="flex justify-between"><span className="text-slate-500">Position:</span> <span>({(selectedNode.data.fullData as any).positionX}, {(selectedNode.data.fullData as any).positionY})</span></div>
+                    <div className="flex justify-between"><span className="text-slate-500">Created:</span> <span>{new Date((selectedNode.data.fullData as any).createdAt).toLocaleDateString()}</span></div>
                   </div>
                 </CardContent>
               </Card>

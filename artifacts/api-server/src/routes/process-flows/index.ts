@@ -34,12 +34,16 @@ router.post("/programs/:id/process-flows", async (req, res): Promise<void> => {
     res.status(400).json({ error: params.error.message });
     return;
   }
-  const body = req.body || {};
+  const body = req.body;
+  if (!body || typeof body.name !== "string" || !body.name.trim()) {
+    res.status(400).json({ error: "name is required and must be a non-empty string" });
+    return;
+  }
   const [flow] = await db.insert(processFlowsTable).values({
     programId: params.data.id,
-    name: body.name || "New Process Flow",
-    version: body.version || 1,
-    status: body.status || "Draft",
+    name: body.name,
+    version: typeof body.version === "number" ? body.version : 1,
+    status: typeof body.status === "string" ? body.status : "Draft",
   }).returning();
   res.status(201).json(flow);
 });
@@ -66,8 +70,20 @@ router.put("/process-flows/:id", async (req, res): Promise<void> => {
     res.status(400).json({ error: params.error.message });
     return;
   }
-  const body = req.body || {};
-  const [flow] = await db.update(processFlowsTable).set(body).where(eq(processFlowsTable.id, params.data.id)).returning();
+  const body = req.body;
+  if (!body || typeof body !== "object") {
+    res.status(400).json({ error: "Request body is required" });
+    return;
+  }
+  const updateData: Record<string, any> = {};
+  if (typeof body.name === "string") updateData.name = body.name;
+  if (typeof body.version === "number") updateData.version = body.version;
+  if (typeof body.status === "string") updateData.status = body.status;
+  if (Object.keys(updateData).length === 0) {
+    res.status(400).json({ error: "No valid fields to update" });
+    return;
+  }
+  const [flow] = await db.update(processFlowsTable).set(updateData).where(eq(processFlowsTable.id, params.data.id)).returning();
   if (!flow) {
     res.status(404).json({ error: "Process flow not found" });
     return;
