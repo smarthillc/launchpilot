@@ -596,6 +596,7 @@ export const ProcessEdgeEdgeType = {
   DECISION_YES: "DECISION_YES",
   DECISION_NO: "DECISION_NO",
   SCRAP: "SCRAP",
+  CONDITIONAL: "CONDITIONAL",
 } as const;
 
 export interface ProcessEdge {
@@ -686,6 +687,7 @@ export const CreateProcessEdgeBodyEdgeType = {
   DECISION_YES: "DECISION_YES",
   DECISION_NO: "DECISION_NO",
   SCRAP: "SCRAP",
+  CONDITIONAL: "CONDITIONAL",
 } as const;
 
 export interface CreateProcessEdgeBody {
@@ -761,6 +763,7 @@ export type OpenIssueStatus =
 
 export const OpenIssueStatus = {
   Open: "Open",
+  In_Progress: "In Progress",
   Containment: "Containment",
   Root_Cause: "Root Cause",
   Corrective_Action: "Corrective Action",
@@ -829,6 +832,7 @@ export type UpdateIssueBodyStatus =
 
 export const UpdateIssueBodyStatus = {
   Open: "Open",
+  In_Progress: "In Progress",
   Containment: "Containment",
   Root_Cause: "Root Cause",
   Corrective_Action: "Corrective Action",

@@ -8,7 +8,7 @@ export const bomItemsTable = pgTable("bom_items", {
   programId: integer("program_id").notNull().references(() => programsTable.id),
   partNumber: text("part_number").notNull(),
   partName: text("part_name").notNull(),
-  parentPartId: integer("parent_part_id"),
+  parentPartId: integer("parent_part_id").references((): any => bomItemsTable.id),
   makeOrBuy: text("make_or_buy").notNull(),
   commodityGroup: text("commodity_group"),
   revisionLevel: text("revision_level"),

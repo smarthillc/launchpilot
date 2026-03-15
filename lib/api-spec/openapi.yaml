@@ -1353,7 +1353,7 @@ components:
             type: string
         riskRating:
           type: ["string", "null"]
-          enum: [Green, Yellow, Red]
+          enum: [Low, Medium, High]
         qualityScore:
           type: ["integer", "null"]
         deliveryScore:
@@ -1389,7 +1389,7 @@ components:
             type: string
         riskRating:
           type: string
-          enum: [Green, Yellow, Red]
+          enum: [Low, Medium, High]
         qualityScore:
           type: integer
         deliveryScore:
@@ -1418,7 +1418,7 @@ components:
             type: string
         riskRating:
           type: string
-          enum: [Green, Yellow, Red]
+          enum: [Low, Medium, High]
         qualityScore:
           type: integer
         deliveryScore:
@@ -1436,7 +1436,7 @@ components:
           type: integer
         status:
           type: string
-          enum: [Draft, Under Review, Approved, Superseded]
+          enum: [Draft, Active, Under Review, Approved, Superseded]
 
     UpdateProcessFlowBody:
       type: object
@@ -1447,7 +1447,7 @@ components:
           type: integer
         status:
           type: string
-          enum: [Draft, Under Review, Approved, Superseded]
+          enum: [Draft, Active, Under Review, Approved, Superseded]
 
     ProcessFlow:
       type: object
@@ -1463,7 +1463,7 @@ components:
           type: integer
         status:
           type: string
-          enum: [Draft, Under Review, Approved, Superseded]
+          enum: [Draft, Active, Under Review, Approved, Superseded]
         createdAt:
           type: string
           format: date-time
@@ -1485,7 +1485,7 @@ components:
           type: integer
         status:
           type: string
-          enum: [Draft, Under Review, Approved, Superseded]
+          enum: [Draft, Active, Under Review, Approved, Superseded]
         nodes:
           type: array
           items:
@@ -1608,7 +1608,7 @@ components:
           type: integer
         edgeType:
           type: string
-          enum: [STANDARD, REWORK_LOOP, DECISION_YES, DECISION_NO, SCRAP]
+          enum: [STANDARD, REWORK_LOOP, DECISION_YES, DECISION_NO, SCRAP, CONDITIONAL]
         label:
           type: ["string", "null"]
         createdAt:
@@ -1625,7 +1625,7 @@ components:
           type: integer
         edgeType:
           type: string
-          enum: [STANDARD, REWORK_LOOP, DECISION_YES, DECISION_NO, SCRAP]
+          enum: [STANDARD, REWORK_LOOP, DECISION_YES, DECISION_NO, SCRAP, CONDITIONAL]
         label:
           type: string
 
@@ -1753,7 +1753,7 @@ components:
           enum: [Critical, Major, Minor]
         status:
           type: string
-          enum: [Open, Containment, Root Cause, Corrective Action, Verified, Closed]
+          enum: [Open, In Progress, Containment, Root Cause, Corrective Action, Verified, Closed]
         owner:
           type: ["string", "null"]
         dueDate:
@@ -1807,7 +1807,7 @@ components:
           enum: [Critical, Major, Minor]
         status:
           type: string
-          enum: [Open, Containment, Root Cause, Corrective Action, Verified, Closed]
+          enum: [Open, In Progress, Containment, Root Cause, Corrective Action, Verified, Closed]
         owner:
           type: string
         dueDate:

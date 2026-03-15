@@ -627,6 +627,7 @@ export const GetProcessFlowResponse = zod.object({
         "DECISION_YES",
         "DECISION_NO",
         "SCRAP",
+        "CONDITIONAL",
       ]),
       label: zod.string().nullish(),
       createdAt: zod.string(),
@@ -773,6 +774,7 @@ export const CreateProcessEdgeBody = zod.object({
     "DECISION_YES",
     "DECISION_NO",
     "SCRAP",
+    "CONDITIONAL",
   ]),
   label: zod.string().optional(),
 });
@@ -895,6 +897,7 @@ export const ListIssuesResponseItem = zod.object({
   severity: zod.enum(["Critical", "Major", "Minor"]),
   status: zod.enum([
     "Open",
+    "In Progress",
     "Containment",
     "Root Cause",
     "Corrective Action",
@@ -943,6 +946,7 @@ export const UpdateIssueBody = zod.object({
   status: zod
     .enum([
       "Open",
+      "In Progress",
       "Containment",
       "Root Cause",
       "Corrective Action",
@@ -968,6 +972,7 @@ export const UpdateIssueResponse = zod.object({
   severity: zod.enum(["Critical", "Major", "Minor"]),
   status: zod.enum([
     "Open",
+    "In Progress",
     "Containment",
     "Root Cause",
     "Corrective Action",
