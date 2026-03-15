@@ -58,4 +58,18 @@ router.put("/programs/:id", async (req, res): Promise<void> => {
   res.json(program);
 });
 
+router.delete("/programs/:id", async (req, res): Promise<void> => {
+  const params = GetProgramParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const [program] = await db.delete(programsTable).where(eq(programsTable.id, params.data.id)).returning();
+  if (!program) {
+    res.status(404).json({ error: "Program not found" });
+    return;
+  }
+  res.sendStatus(204);
+});
+
 export default router;

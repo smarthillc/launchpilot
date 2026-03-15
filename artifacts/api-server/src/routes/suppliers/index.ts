@@ -58,4 +58,18 @@ router.put("/suppliers/:id", async (req, res): Promise<void> => {
   res.json(supplier);
 });
 
+router.delete("/suppliers/:id", async (req, res): Promise<void> => {
+  const params = GetSupplierParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const [supplier] = await db.delete(suppliersTable).where(eq(suppliersTable.id, params.data.id)).returning();
+  if (!supplier) {
+    res.status(404).json({ error: "Supplier not found" });
+    return;
+  }
+  res.sendStatus(204);
+});
+
 export default router;

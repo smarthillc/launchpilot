@@ -59,4 +59,18 @@ router.put("/sourcing/:id", async (req, res): Promise<void> => {
   res.json(item);
 });
 
+router.delete("/sourcing/:id", async (req, res): Promise<void> => {
+  const params = GetSourcingParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const [item] = await db.delete(supplierSourcingTable).where(eq(supplierSourcingTable.id, params.data.id)).returning();
+  if (!item) {
+    res.status(404).json({ error: "Sourcing record not found" });
+    return;
+  }
+  res.sendStatus(204);
+});
+
 export default router;

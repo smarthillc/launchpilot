@@ -55,4 +55,18 @@ router.put("/issues/:id", async (req, res): Promise<void> => {
   res.json(issue);
 });
 
+router.delete("/issues/:id", async (req, res): Promise<void> => {
+  const params = UpdateIssueParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const [issue] = await db.delete(openIssuesTable).where(eq(openIssuesTable.id, params.data.id)).returning();
+  if (!issue) {
+    res.status(404).json({ error: "Issue not found" });
+    return;
+  }
+  res.sendStatus(204);
+});
+
 export default router;

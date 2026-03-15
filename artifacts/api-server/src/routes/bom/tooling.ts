@@ -55,4 +55,18 @@ router.put("/tooling/:id", async (req, res): Promise<void> => {
   res.json(item);
 });
 
+router.delete("/tooling/:id", async (req, res): Promise<void> => {
+  const params = UpdateToolingParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const [item] = await db.delete(toolingTable).where(eq(toolingTable.id, params.data.id)).returning();
+  if (!item) {
+    res.status(404).json({ error: "Tooling not found" });
+    return;
+  }
+  res.sendStatus(204);
+});
+
 export default router;

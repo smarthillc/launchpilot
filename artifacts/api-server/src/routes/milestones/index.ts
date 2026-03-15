@@ -38,4 +38,18 @@ router.put("/milestones/:id", async (req, res): Promise<void> => {
   res.json(milestone);
 });
 
+router.delete("/milestones/:id", async (req, res): Promise<void> => {
+  const params = UpdateMilestoneParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const [milestone] = await db.delete(milestonesTable).where(eq(milestonesTable.id, params.data.id)).returning();
+  if (!milestone) {
+    res.status(404).json({ error: "Milestone not found" });
+    return;
+  }
+  res.sendStatus(204);
+});
+
 export default router;

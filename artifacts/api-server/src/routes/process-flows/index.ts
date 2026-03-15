@@ -93,6 +93,22 @@ router.put("/process-flows/:id", async (req, res): Promise<void> => {
   res.json(flow);
 });
 
+router.delete("/process-flows/:id", async (req, res): Promise<void> => {
+  const params = GetProcessFlowParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  await db.delete(processEdgesTable).where(eq(processEdgesTable.processFlowId, params.data.id));
+  await db.delete(processNodesTable).where(eq(processNodesTable.processFlowId, params.data.id));
+  const [flow] = await db.delete(processFlowsTable).where(eq(processFlowsTable.id, params.data.id)).returning();
+  if (!flow) {
+    res.status(404).json({ error: "Process flow not found" });
+    return;
+  }
+  res.sendStatus(204);
+});
+
 router.post("/process-flows/:id/nodes", async (req, res): Promise<void> => {
   const params = CreateProcessNodeParams.safeParse(req.params);
   if (!params.success) {
