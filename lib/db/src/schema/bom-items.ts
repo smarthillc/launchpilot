@@ -1,4 +1,4 @@
-import { pgTable, serial, text, integer, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, integer, timestamp, type AnyPgColumn } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { programsTable } from "./programs";
@@ -8,7 +8,7 @@ export const bomItemsTable = pgTable("bom_items", {
   programId: integer("program_id").notNull().references(() => programsTable.id),
   partNumber: text("part_number").notNull(),
   partName: text("part_name").notNull(),
-  parentPartId: integer("parent_part_id").references((): any => bomItemsTable.id),
+  parentPartId: integer("parent_part_id").references((): AnyPgColumn => bomItemsTable.id),
   makeOrBuy: text("make_or_buy").notNull(),
   commodityGroup: text("commodity_group"),
   revisionLevel: text("revision_level"),
