@@ -115,6 +115,16 @@ paths:
               schema:
                 $ref: "#/components/schemas/Program"
 
+    delete:
+      operationId: deleteProgram
+      tags: [programs]
+      summary: Delete a program
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Deleted
+
   /programs/{id}/bom:
     get:
       operationId: listBomItems
@@ -243,6 +253,16 @@ paths:
               schema:
                 $ref: "#/components/schemas/Tooling"
 
+    delete:
+      operationId: deleteTooling
+      tags: [tooling]
+      summary: Delete tooling record
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Deleted
+
   /bom/{id}/sourcing:
     get:
       operationId: getSourcing
@@ -297,6 +317,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SupplierSourcing"
+
+    delete:
+      operationId: deleteSourcing
+      tags: [sourcing]
+      summary: Delete sourcing record
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Deleted
 
   /suppliers:
     get:
@@ -363,6 +393,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Supplier"
+
+    delete:
+      operationId: deleteSupplier
+      tags: [suppliers]
+      summary: Delete a supplier
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Deleted
 
   /programs/{id}/process-flows:
     get:
@@ -433,6 +473,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProcessFlow"
+
+    delete:
+      operationId: deleteProcessFlow
+      tags: [processFlows]
+      summary: Delete a process flow and its nodes/edges
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Deleted
 
   /process-flows/{id}/nodes:
     post:
@@ -637,6 +687,16 @@ paths:
               schema:
                 $ref: "#/components/schemas/OpenIssue"
 
+    delete:
+      operationId: deleteIssue
+      tags: [issues]
+      summary: Delete an issue
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Deleted
+
   /programs/{id}/milestones:
     get:
       operationId: listMilestones
@@ -674,6 +734,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Milestone"
+
+    delete:
+      operationId: deleteMilestone
+      tags: [milestones]
+      summary: Delete a milestone
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Deleted
 
   /programs/{id}/documents:
     get:

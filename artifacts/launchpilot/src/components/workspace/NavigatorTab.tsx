@@ -1,4 +1,4 @@
-import { useGetProgram, useListBomItems, useListTooling, useGetPpap } from "@workspace/api-client-react";
+import { useGetProgram, useListBomItems, useListTooling, useGetPpap, useGetSourcing } from "@workspace/api-client-react";
 import type { BomItem, Tooling } from "@workspace/api-client-react";
 import { useWorkspaceStore } from "@/lib/store";
 import { Folder, FolderOpen, FileText, Settings, Truck, FileCheck, ChevronRight, ChevronDown, Wrench, ShoppingCart, Info, Copy, ExternalLink } from "lucide-react";
@@ -185,21 +185,33 @@ function MakePartNode({ part }: { part: BomItem }) {
   );
 }
 
+function statusColor(status: string | undefined | null): string {
+  if (!status) return "slate";
+  const s = status.toUpperCase();
+  if (s === "APPROVED" || s === "AWARDED" || s === "COMPLETED" || s === "PO_ISSUED") return "green";
+  if (s === "IN_PROGRESS" || s === "RFQ_SENT" || s === "QUOTING" || s === "PENDING") return "amber";
+  if (s === "REJECTED" || s === "CANCELLED") return "red";
+  return "slate";
+}
+
 function BuyPartNode({ part }: { part: BomItem }) {
   const { data: ppap } = useGetPpap(part.id);
+  const { data: sourcing } = useGetSourcing(part.id);
 
-  const ppapStatus = ppap
+  const ppapColor = ppap
     ? ppap.overallStatus === "APPROVED" ? "green"
       : ppap.overallStatus === "IN_PROGRESS" ? "amber"
       : ppap.overallStatus === "REJECTED" ? "red"
       : "slate"
     : "slate";
 
+  const sourcingColor = statusColor(sourcing?.overallStatus);
+
   return (
     <TreeNode
       name={`${part.partNumber} — ${part.partName}`}
       icon={Truck}
-      statusColor={ppapStatus}
+      statusColor={ppapColor}
       metadata={{
         "Part #": part.partNumber,
         "Type": part.makeOrBuy ?? null,
@@ -208,11 +220,38 @@ function BuyPartNode({ part }: { part: BomItem }) {
         "Commodity": part.commodityGroup ?? null,
       }}
     >
-      <TreeNode name="Sourcing" icon={ShoppingCart}>
-        <TreeNode name="RFQ Package" icon={FileText} />
-        <TreeNode name="Supplier Quotes" icon={FileText} />
+      <TreeNode name="Sourcing" icon={ShoppingCart} statusColor={statusColor(sourcing?.overallStatus)}>
+        {sourcing ? (
+          <>
+            <TreeNode
+              name={`Status: ${sourcing.overallStatus}`}
+              icon={FileText}
+              statusColor={statusColor(sourcing.overallStatus)}
+              metadata={{
+                "Awarded Supplier": sourcing.awardedSupplierId ? `Supplier #${sourcing.awardedSupplierId}` : null,
+                "PO Value": sourcing.poValue ? `$${sourcing.poValue}` : null,
+                "Award Date": sourcing.awardDate ?? null,
+                "PPAP Status": sourcing.ppapStatus ?? null,
+              }}
+            />
+            <TreeNode
+              name={`RFQ: ${sourcing.rfqSentDate ? `Sent ${sourcing.rfqSentDate}` : "Pending"}`}
+              icon={FileText}
+              statusColor={sourcing.rfqSentDate ? "green" : "slate"}
+            />
+            {sourcing.poNumber && (
+              <TreeNode
+                name={`PO: ${sourcing.poNumber}`}
+                icon={FileCheck}
+                statusColor="green"
+              />
+            )}
+          </>
+        ) : (
+          <TreeNode name="No sourcing record" icon={FileText} statusColor="slate" />
+        )}
       </TreeNode>
-      <TreeNode name="PPAP Package" icon={FileCheck} statusColor={ppapStatus}>
+      <TreeNode name="PPAP Package" icon={FileCheck} statusColor={ppapColor}>
         {ppap && (
           <>
             <TreeNode name={`Design Records: ${ppap.designRecordsStatus}`} icon={FileText} statusColor={ppap.designRecordsStatus === "APPROVED" ? "green" : ppap.designRecordsStatus === "IN_PROGRESS" ? "amber" : "slate"} />
