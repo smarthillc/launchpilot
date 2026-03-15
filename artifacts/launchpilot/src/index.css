@@ -1,0 +1,117 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Mission Control Dark Navy Theme */
+  --color-background: hsl(222, 47%, 11%); /* #0F172A */
+  --color-foreground: hsl(210, 40%, 98%); /* #F8FAFC */
+  
+  --color-card: hsl(222, 33%, 17%); /* #1E293B */
+  --color-card-foreground: hsl(210, 40%, 98%);
+  
+  --color-popover: hsl(222, 33%, 17%);
+  --color-popover-foreground: hsl(210, 40%, 98%);
+  
+  --color-primary: hsl(217, 91%, 60%); /* #3B82F6 - Electric Blue */
+  --color-primary-foreground: hsl(210, 40%, 98%);
+  
+  --color-secondary: hsl(217, 33%, 25%);
+  --color-secondary-foreground: hsl(210, 40%, 98%);
+  
+  --color-muted: hsl(217, 33%, 25%);
+  --color-muted-foreground: hsl(215, 20%, 65%); /* #94A3B8 */
+  
+  --color-accent: hsl(217, 91%, 60%);
+  --color-accent-foreground: hsl(210, 40%, 98%);
+  
+  --color-success: hsl(142, 71%, 45%); /* #22C55E */
+  --color-success-foreground: hsl(144, 100%, 11%);
+  
+  --color-warning: hsl(38, 92%, 50%); /* #F59E0B */
+  --color-warning-foreground: hsl(48, 100%, 11%);
+  
+  --color-destructive: hsl(0, 84%, 60%); /* #EF4444 */
+  --color-destructive-foreground: hsl(0, 0%, 98%);
+  
+  --color-border: hsl(217, 33%, 25%);
+  --color-input: hsl(217, 33%, 25%);
+  --color-ring: hsl(217, 91%, 60%);
+
+  /* Dashboard Charts */
+  --color-chart-1: hsl(217, 91%, 60%);
+  --color-chart-2: hsl(142, 71%, 45%);
+  --color-chart-3: hsl(38, 92%, 50%);
+  --color-chart-4: hsl(0, 84%, 60%);
+  --color-chart-5: hsl(280, 80%, 60%);
+
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  
+  body {
+    @apply bg-background text-foreground font-sans antialiased selection:bg-primary/30;
+    /* Force dark mode */
+    background-color: hsl(222, 47%, 11%);
+    color: hsl(210, 40%, 98%);
+  }
+
+  /* Custom Scrollbar for dense UI */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-slate-700 rounded-full;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-slate-600;
+  }
+}
+
+@layer utilities {
+  .glass-panel {
+    @apply bg-card/80 backdrop-blur-xl border border-white/10 shadow-xl;
+  }
+  
+  .text-glow {
+    text-shadow: 0 0 10px currentColor;
+  }
+
+  .box-glow {
+    box-shadow: 0 0 15px var(--tw-shadow-color);
+  }
+}
+
+/* React Flow custom styles to match dark theme */
+.react-flow__pane {
+  background-color: transparent !important;
+}
+.react-flow__controls-button {
+  background-color: hsl(222, 33%, 17%) !important;
+  border-color: hsl(217, 33%, 25%) !important;
+  color: hsl(210, 40%, 98%) !important;
+}
+.react-flow__controls-button:hover {
+  background-color: hsl(217, 33%, 25%) !important;
+}
+.react-flow__minimap {
+  background-color: hsl(222, 33%, 17%) !important;
+  border: 1px solid hsl(217, 33%, 25%);
+  border-radius: 0.5rem;
+}
+.react-flow__minimap-mask {
+  fill: hsl(217, 91%, 60%, 0.2) !important;
+}

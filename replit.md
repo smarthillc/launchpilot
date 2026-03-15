@@ -1,6 +1,8 @@
-# Workspace
+# LaunchPilot — APQP & Automotive Launch Management Platform
 
 ## Overview
+
+Full-stack automotive APQP (Advanced Product Quality Planning) and program launch management platform. Features AI-powered chat agent (Claude), three-tab workspace (Navigator, 6-view Dashboard, React Flow Process Builder), full BOM management with Make/Buy split and tooling/sourcing pipelines, PPAP tracking matrix, and a seeded J78 Platform demo program. Dark navy "mission control" UI.
 
 pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
 
@@ -11,86 +13,100 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Package manager**: pnpm
 - **TypeScript version**: 5.9
 - **API framework**: Express 5
-- **Database**: PostgreSQL + Drizzle ORM
+- **Database**: PostgreSQL + Drizzle ORM (11 tables)
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
+- **Frontend**: React + Vite, TailwindCSS, Zustand, React Flow, Recharts, Framer Motion
+- **AI**: Anthropic Claude (claude-sonnet-4-6) via Replit integrations proxy, SSE streaming
 - **Build**: esbuild (CJS bundle)
 
 ## Structure
 
 ```text
 artifacts-monorepo/
-├── artifacts/              # Deployable applications
-│   └── api-server/         # Express API server
-├── lib/                    # Shared libraries
+├── artifacts/
+│   ├── api-server/         # Express API server (35+ endpoints)
+│   └── launchpilot/        # React + Vite frontend (dark mission-control UI)
+├── lib/
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks
 │   ├── api-zod/            # Generated Zod schemas from OpenAPI
-│   └── db/                 # Drizzle ORM schema + DB connection
-├── scripts/                # Utility scripts (single workspace package)
-│   └── src/                # Individual .ts scripts, run via `pnpm --filter @workspace/scripts run <script>`
-├── pnpm-workspace.yaml     # pnpm workspace (artifacts/*, lib/*, lib/integrations/*, scripts)
-├── tsconfig.base.json      # Shared TS options (composite, bundler resolution, es2022)
-├── tsconfig.json           # Root TS project references
-└── package.json            # Root package with hoisted devDeps
+│   ├── db/                 # Drizzle ORM schema + DB connection
+│   └── integrations-anthropic-ai/  # Anthropic AI client
+├── scripts/                # Utility scripts
+│   └── src/seed.ts         # J78 Platform demo data seeder
+├── pnpm-workspace.yaml
+├── tsconfig.base.json
+├── tsconfig.json
+└── package.json
 ```
+
+## Database Schema (11 tables)
+
+- `programs` — Program metadata (name, customer OEM, plant, SOP date, APQP phase)
+- `bom_items` — Bill of Materials (MAKE/BUY parts, commodity groups)
+- `tooling` — Tool progression tracking (T1/T2/T3 trials, design release, steel cut)
+- `suppliers` — Supplier directory with quality/delivery scores
+- `supplier_sourcing` — Sourcing pipeline (RFQ, quotes, award, PPAP submission)
+- `process_flows` — Process flow diagram definitions
+- `process_nodes` — Flow diagram nodes (9 types: RECEIVE, OPERATION, INSPECTION, etc.)
+- `process_edges` — Flow diagram connections
+- `ppap_packages` — PPAP 18-element tracking matrix
+- `open_issues` — Issue tracker with severity/status
+- `milestones` — Program timing milestones (PKO → TKO → T1 → SOP)
+- `documents` — Document references
+- `chat_messages` — Chat history with workspace actions
+
+## API Routes (mounted at `/api`)
+
+- Programs: CRUD at `/programs`, `/programs/:id`
+- BOM: `/programs/:id/bom`, `/bom/:id`
+- Tooling: `/bom/:id/tooling`, `/tooling/:id`
+- Sourcing: `/bom/:id/sourcing`, `/sourcing/:id`
+- Suppliers: `/suppliers`, `/suppliers/:id`
+- Process Flows: `/programs/:id/process-flows`, `/process-flows/:id`
+- Process Nodes: `/process-flows/:id/nodes`, `/process-flows/:flowId/nodes/:nodeId`
+- Process Edges: `/process-flows/:id/edges`
+- PPAP: `/bom/:id/ppap`, `/ppap/:id`
+- Issues: `/programs/:id/issues`, `/issues/:id`
+- Milestones: `/programs/:id/milestones`, `/milestones/:id`
+- Documents: `/programs/:id/documents`
+- Chat: `GET/POST /programs/:id/chat` (POST returns SSE stream)
+- Dashboards: `/programs/:id/dashboard/health|ppap-matrix|timing|bom-status`
+
+## Frontend Architecture
+
+- **Home page** (`/`): Program selector with cards
+- **Workspace** (`/workspace`): Split layout with Chat Panel (left) and Workspace Panel (right)
+  - **Chat Panel**: SSE streaming via fetch + ReadableStream, parses `<workspace_action>` blocks
+  - **Navigator Tab**: File tree auto-generated from BOM data
+  - **Dashboard Tab**: 6 sub-views (Health, BOM Tracker, PPAP Matrix, Timing, Issues, Suppliers)
+  - **Process Flow Tab**: React Flow with 9 custom node types, dagre auto-layout, minimap, zoom
+- **Status Bar**: Program name, APQP phase, SOP date, weeks remaining
+- **State**: Zustand store for workspace tab/view switching, chat-to-workspace commands
+
+## Key Commands
+
+- `pnpm --filter @workspace/api-spec run codegen` — regenerate API client + Zod schemas
+- `pnpm --filter @workspace/db run push` — push schema to database
+- `pnpm --filter @workspace/scripts run seed` — seed J78 demo data
+- `pnpm --filter @workspace/api-server run dev` — start API server
+- `pnpm --filter @workspace/launchpilot run dev` — start frontend
 
 ## TypeScript & Composite Projects
 
-Every package extends `tsconfig.base.json` which sets `composite: true`. The root `tsconfig.json` lists all packages as project references. This means:
+Every package extends `tsconfig.base.json` which sets `composite: true`. The root `tsconfig.json` lists all packages as project references.
 
-- **Always typecheck from the root** — run `pnpm run typecheck` (which runs `tsc --build --emitDeclarationOnly`). This builds the full dependency graph so that cross-package imports resolve correctly. Running `tsc` inside a single package will fail if its dependencies haven't been built yet.
-- **`emitDeclarationOnly`** — we only emit `.d.ts` files during typecheck; actual JS bundling is handled by esbuild/tsx/vite...etc, not `tsc`.
-- **Project references** — when package A depends on package B, A's `tsconfig.json` must list B in its `references` array. `tsc --build` uses this to determine build order and skip up-to-date packages.
+- **Always typecheck from the root** — run `pnpm run typecheck`
+- **`emitDeclarationOnly`** — only emit `.d.ts` files during typecheck
+- **Project references** — package A depending on B must list B in `references`
 
-## Root Scripts
+## Seeded Demo Data (J78 Platform)
 
-- `pnpm run build` — runs `typecheck` first, then recursively runs `build` in all packages that define it
-- `pnpm run typecheck` — runs `tsc --build --emitDeclarationOnly` using project references
-
-## Packages
-
-### `artifacts/api-server` (`@workspace/api-server`)
-
-Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.
-
-- Entry: `src/index.ts` — reads `PORT`, starts Express
-- App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing, routes at `/api`
-- Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health` (full path: `/api/health`)
-- Depends on: `@workspace/db`, `@workspace/api-zod`
-- `pnpm --filter @workspace/api-server run dev` — run the dev server
-- `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
-- Build bundles an allowlist of deps (express, cors, pg, drizzle-orm, zod, etc.) and externalizes the rest
-
-### `lib/db` (`@workspace/db`)
-
-Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client instance and schema models.
-
-- `src/index.ts` — creates a `Pool` + Drizzle instance, exports schema
-- `src/schema/index.ts` — barrel re-export of all models
-- `src/schema/<modelname>.ts` — table definitions with `drizzle-zod` insert schemas (no models definitions exist right now)
-- `drizzle.config.ts` — Drizzle Kit config (requires `DATABASE_URL`, automatically provided by Replit)
-- Exports: `.` (pool, db, schema), `./schema` (schema only)
-
-Production migrations are handled by Replit when publishing. In development, we just use `pnpm --filter @workspace/db run push`, and we fallback to `pnpm --filter @workspace/db run push-force`.
-
-### `lib/api-spec` (`@workspace/api-spec`)
-
-Owns the OpenAPI 3.1 spec (`openapi.yaml`) and the Orval config (`orval.config.ts`). Running codegen produces output into two sibling packages:
-
-1. `lib/api-client-react/src/generated/` — React Query hooks + fetch client
-2. `lib/api-zod/src/generated/` — Zod schemas
-
-Run codegen: `pnpm --filter @workspace/api-spec run codegen`
-
-### `lib/api-zod` (`@workspace/api-zod`)
-
-Generated Zod schemas from the OpenAPI spec (e.g. `HealthCheckResponse`). Used by `api-server` for response validation.
-
-### `lib/api-client-react` (`@workspace/api-client-react`)
-
-Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHealthCheck`, `healthCheck`).
-
-### `scripts` (`@workspace/scripts`)
-
-Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+- Program: J78 Platform, General Motors, Springfield Assembly, SOP 2027-03-15, Phase 3
+- 13 BOM parts (7 MAKE, 6 BUY) with tooling and sourcing records
+- 5 suppliers (Magna, Continental, Toyoda Gosei, Gentex, Flex-N-Gate)
+- Process flow with 10 nodes and 10 edges (body assembly flow)
+- 13 PPAP packages with mixed statuses
+- 5 open issues (1 critical T1 failure)
+- 10 milestones (PKO through SOP)

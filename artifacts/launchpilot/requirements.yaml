@@ -1,0 +1,20 @@
+packages:
+  "@xyflow/react": "Interactive node graph for process flows"
+  "dagre": "Auto-layout algorithm for process flow nodes"
+  "recharts": "Data visualization for dashboards"
+  "framer-motion": "Smooth animations for chat messages and transitions"
+  "date-fns": "Date formatting and manipulation for Gantt charts"
+  "zustand": "Global state management for workspace actions from chat"
+  "lucide-react": "Icons"
+  "clsx": "Utility for conditionally joining classNames"
+  "tailwind-merge": "Utility to merge tailwind classes"
+
+images:
+  - path: "artifacts/launchpilot/public/images/auth-bg.png"
+    description: "Abstract dark navy and electric blue gradient mesh with subtle technical grid lines, cinematic lighting, automotive engineering vibe"
+    aspect_ratio: "16:9"
+
+notes:
+  - Using generated hooks from @workspace/api-client-react
+  - Chat streaming handled via custom fetch with ReadableStream to process SSE events
+  - App is forced into dark mode to match the "mission control" aesthetic

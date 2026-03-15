@@ -3,20 +3,44 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: LaunchPilot APQP Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: programs
+    description: Program management
+  - name: bom
+    description: Bill of Materials
+  - name: tooling
+    description: Tooling management
+  - name: sourcing
+    description: Supplier sourcing
+  - name: suppliers
+    description: Supplier management
+  - name: processFlows
+    description: Process flow management
+  - name: ppap
+    description: PPAP packages
+  - name: issues
+    description: Open issues
+  - name: milestones
+    description: Program milestones
+  - name: documents
+    description: Document management
+  - name: chat
+    description: AI chat
+  - name: dashboards
+    description: Dashboard aggregations
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,7 +48,755 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /programs:
+    get:
+      operationId: listPrograms
+      tags: [programs]
+      summary: List all programs
+      responses:
+        "200":
+          description: Programs list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Program"
+    post:
+      operationId: createProgram
+      tags: [programs]
+      summary: Create a program
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProgramBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Program"
+
+  /programs/{id}:
+    get:
+      operationId: getProgram
+      tags: [programs]
+      summary: Get a program
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Program
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Program"
+    put:
+      operationId: updateProgram
+      tags: [programs]
+      summary: Update a program
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProgramBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Program"
+
+  /programs/{id}/bom:
+    get:
+      operationId: listBomItems
+      tags: [bom]
+      summary: List BOM items for a program
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+        - name: makeOrBuy
+          in: query
+          schema:
+            type: string
+            enum: [MAKE, BUY]
+      responses:
+        "200":
+          description: BOM items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BomItem"
+    post:
+      operationId: createBomItem
+      tags: [bom]
+      summary: Create a BOM item
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBomItemBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BomItem"
+
+  /bom/{id}:
+    put:
+      operationId: updateBomItem
+      tags: [bom]
+      summary: Update a BOM item
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBomItemBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BomItem"
+    delete:
+      operationId: deleteBomItem
+      tags: [bom]
+      summary: Delete a BOM item
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Deleted
+
+  /bom/{id}/tooling:
+    get:
+      operationId: listTooling
+      tags: [tooling]
+      summary: List tooling for a BOM item
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Tooling list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Tooling"
+    post:
+      operationId: createTooling
+      tags: [tooling]
+      summary: Create tooling record
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateToolingBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tooling"
+
+  /tooling/{id}:
+    put:
+      operationId: updateTooling
+      tags: [tooling]
+      summary: Update tooling record
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateToolingBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tooling"
+
+  /bom/{id}/sourcing:
+    get:
+      operationId: getSourcing
+      tags: [sourcing]
+      summary: Get sourcing for a BOM item
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Sourcing record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupplierSourcing"
+    post:
+      operationId: createSourcing
+      tags: [sourcing]
+      summary: Create sourcing record
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSourcingBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupplierSourcing"
+
+  /sourcing/{id}:
+    put:
+      operationId: updateSourcing
+      tags: [sourcing]
+      summary: Update sourcing record
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSourcingBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupplierSourcing"
+
+  /suppliers:
+    get:
+      operationId: listSuppliers
+      tags: [suppliers]
+      summary: List all suppliers
+      responses:
+        "200":
+          description: Suppliers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Supplier"
+    post:
+      operationId: createSupplier
+      tags: [suppliers]
+      summary: Create a supplier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSupplierBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Supplier"
+
+  /suppliers/{id}:
+    get:
+      operationId: getSupplier
+      tags: [suppliers]
+      summary: Get a supplier
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Supplier
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Supplier"
+    put:
+      operationId: updateSupplier
+      tags: [suppliers]
+      summary: Update a supplier
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSupplierBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Supplier"
+
+  /programs/{id}/process-flows:
+    get:
+      operationId: listProcessFlows
+      tags: [processFlows]
+      summary: List process flows for a program
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Process flows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProcessFlow"
+    post:
+      operationId: createProcessFlow
+      tags: [processFlows]
+      summary: Create a process flow
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProcessFlowBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessFlow"
+
+  /process-flows/{id}:
+    get:
+      operationId: getProcessFlow
+      tags: [processFlows]
+      summary: Get process flow with nodes and edges
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Process flow with nodes and edges
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessFlowDetail"
+    put:
+      operationId: updateProcessFlow
+      tags: [processFlows]
+      summary: Update a process flow
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProcessFlowBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessFlow"
+
+  /process-flows/{id}/nodes:
+    post:
+      operationId: createProcessNode
+      tags: [processFlows]
+      summary: Create a process node
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProcessNodeBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessNode"
+
+  /process-flows/{flowId}/nodes/{nodeId}:
+    put:
+      operationId: updateProcessNode
+      tags: [processFlows]
+      summary: Update a process node
+      parameters:
+        - name: flowId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: nodeId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProcessNodeBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessNode"
+    delete:
+      operationId: deleteProcessNode
+      tags: [processFlows]
+      summary: Delete a process node
+      parameters:
+        - name: flowId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: nodeId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /process-flows/{id}/edges:
+    post:
+      operationId: createProcessEdge
+      tags: [processFlows]
+      summary: Create a process edge
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProcessEdgeBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessEdge"
+
+  /process-flows/{flowId}/edges/{edgeId}:
+    delete:
+      operationId: deleteProcessEdge
+      tags: [processFlows]
+      summary: Delete a process edge
+      parameters:
+        - name: flowId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: edgeId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /bom/{id}/ppap:
+    get:
+      operationId: getPpap
+      tags: [ppap]
+      summary: Get PPAP package for a BOM item
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: PPAP package
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PpapPackage"
+
+  /ppap/{id}:
+    put:
+      operationId: updatePpap
+      tags: [ppap]
+      summary: Update PPAP package
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePpapBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PpapPackage"
+
+  /programs/{id}/issues:
+    get:
+      operationId: listIssues
+      tags: [issues]
+      summary: List open issues for a program
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Issues
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OpenIssue"
+    post:
+      operationId: createIssue
+      tags: [issues]
+      summary: Create an issue
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateIssueBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenIssue"
+
+  /issues/{id}:
+    put:
+      operationId: updateIssue
+      tags: [issues]
+      summary: Update an issue
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateIssueBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenIssue"
+
+  /programs/{id}/milestones:
+    get:
+      operationId: listMilestones
+      tags: [milestones]
+      summary: List milestones for a program
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Milestones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Milestone"
+
+  /milestones/{id}:
+    put:
+      operationId: updateMilestone
+      tags: [milestones]
+      summary: Update a milestone
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMilestoneBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Milestone"
+
+  /programs/{id}/documents:
+    get:
+      operationId: listDocuments
+      tags: [documents]
+      summary: List documents for a program
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Documents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Document"
+
+  /programs/{id}/chat:
+    get:
+      operationId: getChatHistory
+      tags: [chat]
+      summary: Get chat history for a program
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Chat messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+    post:
+      operationId: sendChatMessage
+      tags: [chat]
+      summary: Send a chat message and get AI response (SSE stream)
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendChatBody"
+      responses:
+        "200":
+          description: SSE stream of AI response chunks
+          content:
+            text/event-stream:
+              schema:
+                type: string
+
+  /programs/{id}/dashboard/health:
+    get:
+      operationId: getDashboardHealth
+      tags: [dashboards]
+      summary: Program health scorecard
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Health data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardHealth"
+
+  /programs/{id}/dashboard/ppap-matrix:
+    get:
+      operationId: getDashboardPpapMatrix
+      tags: [dashboards]
+      summary: PPAP matrix data
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: PPAP matrix
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PpapMatrixData"
+
+  /programs/{id}/dashboard/timing:
+    get:
+      operationId: getDashboardTiming
+      tags: [dashboards]
+      summary: Timing gantt data
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Timing data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimingData"
+
+  /programs/{id}/dashboard/bom-status:
+    get:
+      operationId: getDashboardBomStatus
+      tags: [dashboards]
+      summary: BOM status overview
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: BOM status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BomStatusData"
+
 components:
+  parameters:
+    IdParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+
   schemas:
     HealthStatus:
       type: object
@@ -34,3 +806,1150 @@ components:
       required:
         - status
 
+    Program:
+      type: object
+      required: [id, name, customerOem, plantLocation, sopDate, currentPhase, status, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        customerOem:
+          type: string
+        plantLocation:
+          type: string
+        sopDate:
+          type: string
+          format: date
+        currentPhase:
+          type: integer
+        status:
+          type: string
+          enum: [Green, Yellow, Red]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateProgramBody:
+      type: object
+      required: [name, customerOem, plantLocation, sopDate, currentPhase]
+      properties:
+        name:
+          type: string
+        customerOem:
+          type: string
+        plantLocation:
+          type: string
+        sopDate:
+          type: string
+          format: date
+        currentPhase:
+          type: integer
+        status:
+          type: string
+          enum: [Green, Yellow, Red]
+
+    UpdateProgramBody:
+      type: object
+      properties:
+        name:
+          type: string
+        customerOem:
+          type: string
+        plantLocation:
+          type: string
+        sopDate:
+          type: string
+          format: date
+        currentPhase:
+          type: integer
+        status:
+          type: string
+          enum: [Green, Yellow, Red]
+
+    BomItem:
+      type: object
+      required: [id, programId, partNumber, partName, makeOrBuy, status, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        programId:
+          type: integer
+        partNumber:
+          type: string
+        partName:
+          type: string
+        parentPartId:
+          type: ["integer", "null"]
+        makeOrBuy:
+          type: string
+          enum: [MAKE, BUY]
+        commodityGroup:
+          type: ["string", "null"]
+        revisionLevel:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [Active, Pending Change, Obsolete]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateBomItemBody:
+      type: object
+      required: [partNumber, partName, makeOrBuy]
+      properties:
+        partNumber:
+          type: string
+        partName:
+          type: string
+        parentPartId:
+          type: ["integer", "null"]
+        makeOrBuy:
+          type: string
+          enum: [MAKE, BUY]
+        commodityGroup:
+          type: string
+        revisionLevel:
+          type: string
+        status:
+          type: string
+          enum: [Active, Pending Change, Obsolete]
+
+    UpdateBomItemBody:
+      type: object
+      properties:
+        partNumber:
+          type: string
+        partName:
+          type: string
+        parentPartId:
+          type: ["integer", "null"]
+        makeOrBuy:
+          type: string
+          enum: [MAKE, BUY]
+        commodityGroup:
+          type: string
+        revisionLevel:
+          type: string
+        status:
+          type: string
+          enum: [Active, Pending Change, Obsolete]
+
+    Tooling:
+      type: object
+      required: [id, bomItemId, toolType, overallStatus, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        bomItemId:
+          type: integer
+        toolType:
+          type: string
+        toolDescription:
+          type: ["string", "null"]
+        toolBuilder:
+          type: ["string", "null"]
+        toolLocation:
+          type: ["string", "null"]
+        cavitation:
+          type: ["string", "null"]
+        designReleasePlanned:
+          type: ["string", "null"]
+          format: date
+        designReleaseActual:
+          type: ["string", "null"]
+          format: date
+        steelCutPlanned:
+          type: ["string", "null"]
+          format: date
+        steelCutActual:
+          type: ["string", "null"]
+          format: date
+        t1Planned:
+          type: ["string", "null"]
+          format: date
+        t1Actual:
+          type: ["string", "null"]
+          format: date
+        t1Status:
+          type: ["string", "null"]
+        t1Notes:
+          type: ["string", "null"]
+        t2Planned:
+          type: ["string", "null"]
+          format: date
+        t2Actual:
+          type: ["string", "null"]
+          format: date
+        t2Status:
+          type: ["string", "null"]
+        t2Notes:
+          type: ["string", "null"]
+        t3TfPlanned:
+          type: ["string", "null"]
+          format: date
+        t3TfActual:
+          type: ["string", "null"]
+          format: date
+        t3TfStatus:
+          type: ["string", "null"]
+        t3TfNotes:
+          type: ["string", "null"]
+        toolApprovalDate:
+          type: ["string", "null"]
+          format: date
+        overallStatus:
+          type: string
+          enum: [On Track, At Risk, Behind, Complete]
+        costQuoted:
+          type: ["number", "null"]
+        costActual:
+          type: ["number", "null"]
+        poNumber:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateToolingBody:
+      type: object
+      required: [toolType]
+      properties:
+        toolType:
+          type: string
+        toolDescription:
+          type: string
+        toolBuilder:
+          type: string
+        toolLocation:
+          type: string
+        cavitation:
+          type: string
+        designReleasePlanned:
+          type: string
+          format: date
+        steelCutPlanned:
+          type: string
+          format: date
+        t1Planned:
+          type: string
+          format: date
+        t2Planned:
+          type: string
+          format: date
+        t3TfPlanned:
+          type: string
+          format: date
+        overallStatus:
+          type: string
+          enum: [On Track, At Risk, Behind, Complete]
+        costQuoted:
+          type: number
+        poNumber:
+          type: string
+
+    UpdateToolingBody:
+      type: object
+      properties:
+        toolType:
+          type: string
+        toolDescription:
+          type: string
+        toolBuilder:
+          type: string
+        toolLocation:
+          type: string
+        cavitation:
+          type: string
+        designReleasePlanned:
+          type: string
+          format: date
+        designReleaseActual:
+          type: string
+          format: date
+        steelCutPlanned:
+          type: string
+          format: date
+        steelCutActual:
+          type: string
+          format: date
+        t1Planned:
+          type: string
+          format: date
+        t1Actual:
+          type: string
+          format: date
+        t1Status:
+          type: string
+        t1Notes:
+          type: string
+        t2Planned:
+          type: string
+          format: date
+        t2Actual:
+          type: string
+          format: date
+        t2Status:
+          type: string
+        t2Notes:
+          type: string
+        t3TfPlanned:
+          type: string
+          format: date
+        t3TfActual:
+          type: string
+          format: date
+        t3TfStatus:
+          type: string
+        t3TfNotes:
+          type: string
+        toolApprovalDate:
+          type: string
+          format: date
+        overallStatus:
+          type: string
+          enum: [On Track, At Risk, Behind, Complete]
+        costQuoted:
+          type: number
+        costActual:
+          type: number
+        poNumber:
+          type: string
+
+    SupplierSourcing:
+      type: object
+      required: [id, bomItemId, overallStatus, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        bomItemId:
+          type: integer
+        rfqSentDate:
+          type: ["string", "null"]
+          format: date
+        rfqSentTo:
+          type: ["array", "null"]
+          items:
+            type: string
+        dataPacketSentDate:
+          type: ["string", "null"]
+          format: date
+        dataPacketContents:
+          type: ["string", "null"]
+        quotesReceived:
+          type: ["array", "null"]
+          items:
+            type: object
+        quoteDueDate:
+          type: ["string", "null"]
+          format: date
+        quoteComparisonNotes:
+          type: ["string", "null"]
+        awardedSupplierId:
+          type: ["integer", "null"]
+        awardDate:
+          type: ["string", "null"]
+          format: date
+        awardRationale:
+          type: ["string", "null"]
+        poNumber:
+          type: ["string", "null"]
+        poValue:
+          type: ["number", "null"]
+        toolKickOffDate:
+          type: ["string", "null"]
+          format: date
+        firstSamplesDue:
+          type: ["string", "null"]
+          format: date
+        firstSamplesReceived:
+          type: ["string", "null"]
+          format: date
+        ppapSubmissionDue:
+          type: ["string", "null"]
+          format: date
+        ppapSubmissionActual:
+          type: ["string", "null"]
+          format: date
+        ppapStatus:
+          type: ["string", "null"]
+        overallStatus:
+          type: string
+          enum: [RFQ Phase, Quoting, Awarded, Tooling, Sampling, PPAP, Production Ready]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateSourcingBody:
+      type: object
+      properties:
+        rfqSentDate:
+          type: string
+          format: date
+        rfqSentTo:
+          type: array
+          items:
+            type: string
+        overallStatus:
+          type: string
+          enum: [RFQ Phase, Quoting, Awarded, Tooling, Sampling, PPAP, Production Ready]
+
+    UpdateSourcingBody:
+      type: object
+      properties:
+        rfqSentDate:
+          type: string
+          format: date
+        rfqSentTo:
+          type: array
+          items:
+            type: string
+        dataPacketSentDate:
+          type: string
+          format: date
+        dataPacketContents:
+          type: string
+        quoteDueDate:
+          type: string
+          format: date
+        quoteComparisonNotes:
+          type: string
+        awardedSupplierId:
+          type: integer
+        awardDate:
+          type: string
+          format: date
+        awardRationale:
+          type: string
+        poNumber:
+          type: string
+        poValue:
+          type: number
+        toolKickOffDate:
+          type: string
+          format: date
+        firstSamplesDue:
+          type: string
+          format: date
+        firstSamplesReceived:
+          type: string
+          format: date
+        ppapSubmissionDue:
+          type: string
+          format: date
+        ppapSubmissionActual:
+          type: string
+          format: date
+        ppapStatus:
+          type: string
+        overallStatus:
+          type: string
+          enum: [RFQ Phase, Quoting, Awarded, Tooling, Sampling, PPAP, Production Ready]
+
+    Supplier:
+      type: object
+      required: [id, name, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        code:
+          type: ["string", "null"]
+        location:
+          type: ["string", "null"]
+        contactName:
+          type: ["string", "null"]
+        contactEmail:
+          type: ["string", "null"]
+        contactPhone:
+          type: ["string", "null"]
+        commodities:
+          type: ["array", "null"]
+          items:
+            type: string
+        riskRating:
+          type: ["string", "null"]
+          enum: [Green, Yellow, Red]
+        qualityScore:
+          type: ["integer", "null"]
+        deliveryScore:
+          type: ["integer", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateSupplierBody:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        code:
+          type: string
+        location:
+          type: string
+        contactName:
+          type: string
+        contactEmail:
+          type: string
+        contactPhone:
+          type: string
+        commodities:
+          type: array
+          items:
+            type: string
+        riskRating:
+          type: string
+          enum: [Green, Yellow, Red]
+        qualityScore:
+          type: integer
+        deliveryScore:
+          type: integer
+        notes:
+          type: string
+
+    UpdateSupplierBody:
+      type: object
+      properties:
+        name:
+          type: string
+        code:
+          type: string
+        location:
+          type: string
+        contactName:
+          type: string
+        contactEmail:
+          type: string
+        contactPhone:
+          type: string
+        commodities:
+          type: array
+          items:
+            type: string
+        riskRating:
+          type: string
+          enum: [Green, Yellow, Red]
+        qualityScore:
+          type: integer
+        deliveryScore:
+          type: integer
+        notes:
+          type: string
+
+    ProcessFlow:
+      type: object
+      required: [id, programId, name, version, status, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        programId:
+          type: integer
+        name:
+          type: string
+        version:
+          type: integer
+        status:
+          type: string
+          enum: [Draft, Under Review, Approved, Superseded]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ProcessFlowDetail:
+      type: object
+      required: [id, programId, name, version, status, nodes, edges, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        programId:
+          type: integer
+        name:
+          type: string
+        version:
+          type: integer
+        status:
+          type: string
+          enum: [Draft, Under Review, Approved, Superseded]
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProcessNode"
+        edges:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProcessEdge"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ProcessNode:
+      type: object
+      required: [id, processFlowId, nodeType, stepNumber, operationName, positionX, positionY, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        processFlowId:
+          type: integer
+        nodeType:
+          type: string
+          enum: [OPERATION, INSPECTION, TRANSPORT, STORAGE, DELAY, REWORK, DECISION, RECEIVE, SHIP]
+        stepNumber:
+          type: integer
+        operationName:
+          type: string
+        operationDescription:
+          type: ["string", "null"]
+        positionX:
+          type: number
+        positionY:
+          type: number
+        bomItemIds:
+          type: ["array", "null"]
+          items:
+            type: integer
+        workstationId:
+          type: ["string", "null"]
+        cycleTimeSeconds:
+          type: ["integer", "null"]
+        specialCharacteristics:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateProcessNodeBody:
+      type: object
+      required: [nodeType, stepNumber, operationName, positionX, positionY]
+      properties:
+        nodeType:
+          type: string
+          enum: [OPERATION, INSPECTION, TRANSPORT, STORAGE, DELAY, REWORK, DECISION, RECEIVE, SHIP]
+        stepNumber:
+          type: integer
+        operationName:
+          type: string
+        operationDescription:
+          type: string
+        positionX:
+          type: number
+        positionY:
+          type: number
+        bomItemIds:
+          type: array
+          items:
+            type: integer
+        workstationId:
+          type: string
+        cycleTimeSeconds:
+          type: integer
+        specialCharacteristics:
+          type: string
+
+    UpdateProcessNodeBody:
+      type: object
+      properties:
+        nodeType:
+          type: string
+          enum: [OPERATION, INSPECTION, TRANSPORT, STORAGE, DELAY, REWORK, DECISION, RECEIVE, SHIP]
+        stepNumber:
+          type: integer
+        operationName:
+          type: string
+        operationDescription:
+          type: string
+        positionX:
+          type: number
+        positionY:
+          type: number
+        bomItemIds:
+          type: array
+          items:
+            type: integer
+        workstationId:
+          type: string
+        cycleTimeSeconds:
+          type: integer
+        specialCharacteristics:
+          type: string
+
+    ProcessEdge:
+      type: object
+      required: [id, processFlowId, sourceNodeId, targetNodeId, edgeType, createdAt]
+      properties:
+        id:
+          type: integer
+        processFlowId:
+          type: integer
+        sourceNodeId:
+          type: integer
+        targetNodeId:
+          type: integer
+        edgeType:
+          type: string
+          enum: [STANDARD, REWORK_LOOP, DECISION_YES, DECISION_NO, SCRAP]
+        label:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    CreateProcessEdgeBody:
+      type: object
+      required: [sourceNodeId, targetNodeId, edgeType]
+      properties:
+        sourceNodeId:
+          type: integer
+        targetNodeId:
+          type: integer
+        edgeType:
+          type: string
+          enum: [STANDARD, REWORK_LOOP, DECISION_YES, DECISION_NO, SCRAP]
+        label:
+          type: string
+
+    PpapPackage:
+      type: object
+      required: [id, bomItemId, submissionLevel, overallStatus, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        bomItemId:
+          type: integer
+        submissionLevel:
+          type: integer
+        customerDueDate:
+          type: ["string", "null"]
+          format: date
+        designRecordsStatus:
+          type: string
+        authEngChangeStatus:
+          type: string
+        customerEngApprovalStatus:
+          type: string
+        dfmeaStatus:
+          type: string
+        processFlowStatus:
+          type: string
+        pfmeaStatus:
+          type: string
+        controlPlanStatus:
+          type: string
+        msaStatus:
+          type: string
+        dimensionalResultsStatus:
+          type: string
+        materialTestResultsStatus:
+          type: string
+        initialProcessStudiesStatus:
+          type: string
+        qualifiedLabStatus:
+          type: string
+        aarStatus:
+          type: string
+        samplePartsStatus:
+          type: string
+        masterSampleStatus:
+          type: string
+        checkingAidsStatus:
+          type: string
+        customerSpecificStatus:
+          type: string
+        pswStatus:
+          type: string
+        overallStatus:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    UpdatePpapBody:
+      type: object
+      properties:
+        submissionLevel:
+          type: integer
+        customerDueDate:
+          type: string
+          format: date
+        designRecordsStatus:
+          type: string
+        authEngChangeStatus:
+          type: string
+        customerEngApprovalStatus:
+          type: string
+        dfmeaStatus:
+          type: string
+        processFlowStatus:
+          type: string
+        pfmeaStatus:
+          type: string
+        controlPlanStatus:
+          type: string
+        msaStatus:
+          type: string
+        dimensionalResultsStatus:
+          type: string
+        materialTestResultsStatus:
+          type: string
+        initialProcessStudiesStatus:
+          type: string
+        qualifiedLabStatus:
+          type: string
+        aarStatus:
+          type: string
+        samplePartsStatus:
+          type: string
+        masterSampleStatus:
+          type: string
+        checkingAidsStatus:
+          type: string
+        customerSpecificStatus:
+          type: string
+        pswStatus:
+          type: string
+
+    OpenIssue:
+      type: object
+      required: [id, programId, title, severity, status, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        programId:
+          type: integer
+        bomItemId:
+          type: ["integer", "null"]
+        processNodeId:
+          type: ["integer", "null"]
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        severity:
+          type: string
+          enum: [Critical, Major, Minor]
+        status:
+          type: string
+          enum: [Open, Containment, Root Cause, Corrective Action, Verified, Closed]
+        owner:
+          type: ["string", "null"]
+        dueDate:
+          type: ["string", "null"]
+          format: date
+        containmentAction:
+          type: ["string", "null"]
+        rootCause:
+          type: ["string", "null"]
+        correctiveAction:
+          type: ["string", "null"]
+        verificationNotes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateIssueBody:
+      type: object
+      required: [title, severity]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        bomItemId:
+          type: integer
+        processNodeId:
+          type: integer
+        severity:
+          type: string
+          enum: [Critical, Major, Minor]
+        owner:
+          type: string
+        dueDate:
+          type: string
+          format: date
+
+    UpdateIssueBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        severity:
+          type: string
+          enum: [Critical, Major, Minor]
+        status:
+          type: string
+          enum: [Open, Containment, Root Cause, Corrective Action, Verified, Closed]
+        owner:
+          type: string
+        dueDate:
+          type: string
+          format: date
+        containmentAction:
+          type: string
+        rootCause:
+          type: string
+        correctiveAction:
+          type: string
+        verificationNotes:
+          type: string
+
+    Milestone:
+      type: object
+      required: [id, programId, name, status, createdAt]
+      properties:
+        id:
+          type: integer
+        programId:
+          type: integer
+        name:
+          type: string
+        sopOffsetWeeks:
+          type: ["integer", "null"]
+        plannedDate:
+          type: ["string", "null"]
+          format: date
+        actualDate:
+          type: ["string", "null"]
+          format: date
+        status:
+          type: string
+          enum: [On Track, At Risk, Late, Complete]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    UpdateMilestoneBody:
+      type: object
+      properties:
+        name:
+          type: string
+        sopOffsetWeeks:
+          type: integer
+        plannedDate:
+          type: string
+          format: date
+        actualDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [On Track, At Risk, Late, Complete]
+        notes:
+          type: string
+
+    Document:
+      type: object
+      required: [id, programId, name, fileType, category, createdAt]
+      properties:
+        id:
+          type: integer
+        programId:
+          type: integer
+        bomItemId:
+          type: ["integer", "null"]
+        processNodeId:
+          type: ["integer", "null"]
+        name:
+          type: string
+        filePath:
+          type: ["string", "null"]
+        fileType:
+          type: string
+        category:
+          type: string
+        version:
+          type: ["integer", "null"]
+        uploadedBy:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    ChatMessage:
+      type: object
+      required: [id, programId, role, content, createdAt]
+      properties:
+        id:
+          type: integer
+        programId:
+          type: integer
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+        workspaceAction:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    SendChatBody:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    DashboardHealth:
+      type: object
+      required: [timing, bomSourcing, tooling, ppap, openIssues, processReadiness]
+      properties:
+        timing:
+          $ref: "#/components/schemas/HealthCategory"
+        bomSourcing:
+          $ref: "#/components/schemas/HealthCategory"
+        tooling:
+          $ref: "#/components/schemas/HealthCategory"
+        ppap:
+          $ref: "#/components/schemas/HealthCategory"
+        openIssues:
+          $ref: "#/components/schemas/HealthCategory"
+        processReadiness:
+          $ref: "#/components/schemas/HealthCategory"
+
+    HealthCategory:
+      type: object
+      required: [status, metric, actionItems]
+      properties:
+        status:
+          type: string
+          enum: [Green, Yellow, Red]
+        metric:
+          type: string
+        actionItems:
+          type: integer
+
+    PpapMatrixData:
+      type: object
+      required: [parts]
+      properties:
+        parts:
+          type: array
+          items:
+            $ref: "#/components/schemas/PpapMatrixRow"
+
+    PpapMatrixRow:
+      type: object
+      required: [bomItemId, partNumber, partName, makeOrBuy, elements]
+      properties:
+        bomItemId:
+          type: integer
+        partNumber:
+          type: string
+        partName:
+          type: string
+        makeOrBuy:
+          type: string
+        elements:
+          type: object
+          additionalProperties:
+            type: string
+
+    TimingData:
+      type: object
+      required: [sopDate, milestones, toolingTimelines]
+      properties:
+        sopDate:
+          type: string
+          format: date
+        milestones:
+          type: array
+          items:
+            $ref: "#/components/schemas/Milestone"
+        toolingTimelines:
+          type: array
+          items:
+            type: object
+            properties:
+              bomItemId:
+                type: integer
+              partNumber:
+                type: string
+              partName:
+                type: string
+              tooling:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Tooling"
+
+    BomStatusData:
+      type: object
+      required: [makePartsTotal, makePartsApproved, buyPartsTotal, buyPartsAwarded, items]
+      properties:
+        makePartsTotal:
+          type: integer
+        makePartsApproved:
+          type: integer
+        buyPartsTotal:
+          type: integer
+        buyPartsAwarded:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/BomStatusItem"
+
+    BomStatusItem:
+      type: object
+      required: [id, partNumber, partName, makeOrBuy, status, riskLevel]
+      properties:
+        id:
+          type: integer
+        partNumber:
+          type: string
+        partName:
+          type: string
+        makeOrBuy:
+          type: string
+        status:
+          type: string
+        keyMilestone:
+          type: ["string", "null"]
+        daysUntilDue:
+          type: ["integer", "null"]
+        riskLevel:
+          type: string
+          enum: [Green, Yellow, Red]
+        supplierName:
+          type: ["string", "null"]
+        commodityGroup:
+          type: ["string", "null"]
