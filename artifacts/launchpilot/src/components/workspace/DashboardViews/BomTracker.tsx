@@ -2,7 +2,7 @@ import { useGetDashboardBomStatus } from "@workspace/api-client-react";
 import { useWorkspaceStore } from "@/lib/store";
 import { Badge } from "@/components/ui/badge";
 import { Box, Search, Filter, X } from "lucide-react";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 
 type FilterState = {
   makeOrBuy: string;
@@ -20,10 +20,24 @@ const defaultFilters: FilterState = {
 
 export function BomTracker() {
   const programId = useWorkspaceStore(s => s.selectedProgramId);
+  const storeBomFilters = useWorkspaceStore(s => s.bomFilters);
   const { data, isLoading } = useGetDashboardBomStatus(programId as number, { query: { enabled: !!programId } });
   const [searchTerm, setSearchTerm] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState<FilterState>(defaultFilters);
+
+  useEffect(() => {
+    if (Object.keys(storeBomFilters).length > 0) {
+      setFilters(prev => ({
+        ...prev,
+        makeOrBuy: storeBomFilters.makeOrBuy ?? prev.makeOrBuy,
+        status: storeBomFilters.status ?? prev.status,
+        riskLevel: storeBomFilters.riskLevel ?? prev.riskLevel,
+        supplier: storeBomFilters.supplier ?? prev.supplier,
+      }));
+      setShowFilters(true);
+    }
+  }, [storeBomFilters]);
 
   const uniqueSuppliers = useMemo(() => {
     if (!data) return [];
