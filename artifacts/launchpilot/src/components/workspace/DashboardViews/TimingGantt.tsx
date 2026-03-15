@@ -1,4 +1,5 @@
 import { useGetDashboardTiming } from "@workspace/api-client-react";
+import type { Milestone, Tooling, TimingDataToolingTimelinesItem } from "@workspace/api-client-react";
 import { useWorkspaceStore } from "@/lib/store";
 import { Clock, CheckCircle, AlertTriangle, Circle } from "lucide-react";
 import { differenceInWeeks, parseISO, format } from "date-fns";
@@ -33,9 +34,9 @@ export function TimingGantt() {
   const weeksToSop = differenceInWeeks(sopDate, now);
 
   const allDates = data.milestones
-    .filter((m: any) => m.plannedDate)
-    .map((m: any) => parseISO(m.plannedDate));
-  const minDate = allDates.length > 0 ? new Date(Math.min(...allDates.map(d => d.getTime()))) : now;
+    .filter((m: Milestone) => m.plannedDate)
+    .map((m: Milestone) => parseISO(m.plannedDate!));
+  const minDate = allDates.length > 0 ? new Date(Math.min(...allDates.map((d: Date) => d.getTime()))) : now;
   const totalSpan = Math.max(differenceInWeeks(sopDate, minDate), 1);
 
   return (
@@ -64,7 +65,7 @@ export function TimingGantt() {
             </div>
           </div>
 
-          {data.milestones.map((milestone: any, idx: number) => {
+          {data.milestones.map((milestone: Milestone, idx: number) => {
             const planned = milestone.plannedDate ? parseISO(milestone.plannedDate) : null;
             const actual = milestone.actualDate ? parseISO(milestone.actualDate) : null;
             const leftPercent = planned ? (differenceInWeeks(planned, minDate) / totalSpan) * 100 : 0;
@@ -105,11 +106,11 @@ export function TimingGantt() {
 
           <div className="mt-6 pt-4 border-t border-slate-800">
             <h3 className="text-sm font-semibold text-slate-400 mb-3">Tooling Timelines</h3>
-            {data.toolingTimelines?.map((tl: any, idx: number) => (
+            {data.toolingTimelines?.map((tl: TimingDataToolingTimelinesItem, idx: number) => (
               <div key={idx} className="flex items-center gap-2 py-1.5 text-sm">
                 <span className="w-56 shrink-0 text-slate-400 font-mono text-xs truncate">{tl.partNumber} - {tl.partName}</span>
                 <div className="flex-1 flex items-center gap-2">
-                  {tl.tooling?.map((tool: any, tIdx: number) => (
+                  {tl.tooling?.map((tool: Tooling, tIdx: number) => (
                     <span key={tIdx} className={`px-2 py-0.5 rounded text-xs font-medium ${
                       tool.overallStatus === "Complete" ? "bg-green-500/20 text-green-400" :
                       tool.overallStatus === "Behind" ? "bg-red-500/20 text-red-400" :

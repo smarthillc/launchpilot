@@ -5,10 +5,10 @@ import { PpapMatrix } from "./DashboardViews/PpapMatrix";
 import { TimingGantt } from "./DashboardViews/TimingGantt";
 import { OpenIssues } from "./DashboardViews/OpenIssues";
 import { SupplierScorecard } from "./DashboardViews/SupplierScorecard";
-import { Activity, Box, CheckSquare, Clock, AlertTriangle, Users } from "lucide-react";
+import { Activity, Box, CheckSquare, Clock, AlertTriangle, Users, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const VIEWS: { id: DashboardView, label: string, icon: any }[] = [
+const VIEWS: { id: DashboardView; label: string; icon: LucideIcon }[] = [
   { id: 'program_health', label: 'Health', icon: Activity },
   { id: 'bom_tracker', label: 'BOM Tracker', icon: Box },
   { id: 'ppap_matrix', label: 'PPAP Matrix', icon: CheckSquare },

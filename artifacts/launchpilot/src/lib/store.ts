@@ -3,6 +3,28 @@ import { create } from 'zustand';
 export type WorkspaceTab = 'navigator' | 'dashboard' | 'process_flow';
 export type DashboardView = 'program_health' | 'bom_tracker' | 'ppap_matrix' | 'timing_gantt' | 'open_issues' | 'supplier_scorecard';
 
+export type ProcessNodeType = 'OPERATION' | 'INSPECTION' | 'TRANSPORT' | 'STORAGE' | 'DELAY' | 'REWORK' | 'DECISION' | 'RECEIVE' | 'SHIP';
+
+export interface ProcessFlowAction {
+  operation: 'add_node' | 'remove_node' | 'connect' | 'highlight';
+  node_id?: string;
+  node_type?: ProcessNodeType;
+  label?: string;
+  source?: string;
+  target?: string;
+  position?: { x: number; y: number };
+}
+
+export interface WorkspaceAction {
+  type: 'navigate' | 'dashboard' | 'process_flow' | 'detail';
+  program_id?: number;
+  path?: string;
+  view?: DashboardView;
+  filters?: Record<string, string>;
+  node_id?: string;
+  graph_action?: ProcessFlowAction;
+}
+
 interface WorkspaceState {
   activeTab: WorkspaceTab;
   activeDashboardView: DashboardView;
@@ -10,17 +32,17 @@ interface WorkspaceState {
   selectedNodeId: string | null;
   navigatorPath: string;
   bomFilters: Record<string, string>;
-  
-  // Actions
+  pendingGraphAction: ProcessFlowAction | null;
+
   setActiveTab: (tab: WorkspaceTab) => void;
   setActiveDashboardView: (view: DashboardView) => void;
   setSelectedProgramId: (id: number | null) => void;
   setSelectedNodeId: (id: string | null) => void;
   setNavigatorPath: (path: string) => void;
   setBomFilters: (filters: Record<string, string>) => void;
-  
-  // Chat Command Processor
-  executeWorkspaceAction: (action: any) => void;
+  clearPendingGraphAction: () => void;
+
+  executeWorkspaceAction: (action: WorkspaceAction) => void;
 }
 
 export const useWorkspaceStore = create<WorkspaceState>((set) => ({
@@ -30,6 +52,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set) => ({
   selectedNodeId: null,
   navigatorPath: '/',
   bomFilters: {},
+  pendingGraphAction: null,
 
   setActiveTab: (tab) => set({ activeTab: tab }),
   setActiveDashboardView: (view) => set({ activeDashboardView: view, activeTab: 'dashboard' }),
@@ -37,6 +60,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set) => ({
   setSelectedNodeId: (id) => set({ selectedNodeId: id }),
   setNavigatorPath: (path) => set({ navigatorPath: path, activeTab: 'navigator' }),
   setBomFilters: (filters) => set({ bomFilters: filters }),
+  clearPendingGraphAction: () => set({ pendingGraphAction: null }),
 
   executeWorkspaceAction: (action) => {
     try {
@@ -57,7 +81,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set) => ({
           if (action.view) {
             set({ 
               activeTab: 'dashboard', 
-              activeDashboardView: action.view as DashboardView 
+              activeDashboardView: action.view,
             });
           }
           if (action.filters && typeof action.filters === 'object') {
@@ -69,9 +93,11 @@ export const useWorkspaceStore = create<WorkspaceState>((set) => ({
           if (action.node_id) {
             set({ selectedNodeId: String(action.node_id) });
           }
+          if (action.graph_action) {
+            set({ pendingGraphAction: action.graph_action });
+          }
           break;
         case 'detail':
-          // Open detail panel (implemented in specific views)
           break;
       }
     } catch (err) {

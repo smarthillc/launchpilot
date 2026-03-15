@@ -14,6 +14,8 @@ import {
   CreateProcessEdgeParams,
   CreateProcessEdgeBody,
   DeleteProcessEdgeParams,
+  CreateProcessFlowBody,
+  UpdateProcessFlowBody,
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
@@ -34,16 +36,16 @@ router.post("/programs/:id/process-flows", async (req, res): Promise<void> => {
     res.status(400).json({ error: params.error.message });
     return;
   }
-  const body = req.body;
-  if (!body || typeof body.name !== "string" || !body.name.trim()) {
-    res.status(400).json({ error: "name is required and must be a non-empty string" });
+  const parsed = CreateProcessFlowBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
     return;
   }
   const [flow] = await db.insert(processFlowsTable).values({
     programId: params.data.id,
-    name: body.name,
-    version: typeof body.version === "number" ? body.version : 1,
-    status: typeof body.status === "string" ? body.status : "Draft",
+    name: parsed.data.name,
+    version: parsed.data.version ?? 1,
+    status: parsed.data.status ?? "Draft",
   }).returning();
   res.status(201).json(flow);
 });
@@ -70,15 +72,15 @@ router.put("/process-flows/:id", async (req, res): Promise<void> => {
     res.status(400).json({ error: params.error.message });
     return;
   }
-  const body = req.body;
-  if (!body || typeof body !== "object") {
-    res.status(400).json({ error: "Request body is required" });
+  const parsed = UpdateProcessFlowBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const updateData: Record<string, any> = {};
-  if (typeof body.name === "string") updateData.name = body.name;
-  if (typeof body.version === "number") updateData.version = body.version;
-  if (typeof body.status === "string") updateData.status = body.status;
+  const updateData: { name?: string; version?: number; status?: string } = {};
+  if (parsed.data.name !== undefined) updateData.name = parsed.data.name;
+  if (parsed.data.version !== undefined) updateData.version = parsed.data.version;
+  if (parsed.data.status !== undefined) updateData.status = parsed.data.status;
   if (Object.keys(updateData).length === 0) {
     res.status(400).json({ error: "No valid fields to update" });
     return;
@@ -122,9 +124,29 @@ router.put("/process-flows/:flowId/nodes/:nodeId", async (req, res): Promise<voi
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const updateData: any = { ...parsed.data };
-  if (updateData.positionX !== undefined) updateData.positionX = String(updateData.positionX);
-  if (updateData.positionY !== undefined) updateData.positionY = String(updateData.positionY);
+  const d = parsed.data;
+  const updateData: Partial<{
+    nodeType: string;
+    stepNumber: number;
+    operationName: string;
+    operationDescription: string;
+    positionX: string;
+    positionY: string;
+    bomItemIds: number[];
+    workstationId: string;
+    cycleTimeSeconds: number;
+    specialCharacteristics: string;
+  }> = {};
+  if (d.nodeType !== undefined) updateData.nodeType = d.nodeType;
+  if (d.stepNumber !== undefined) updateData.stepNumber = d.stepNumber;
+  if (d.operationName !== undefined) updateData.operationName = d.operationName;
+  if (d.operationDescription !== undefined) updateData.operationDescription = d.operationDescription;
+  if (d.positionX !== undefined) updateData.positionX = String(d.positionX);
+  if (d.positionY !== undefined) updateData.positionY = String(d.positionY);
+  if (d.bomItemIds !== undefined) updateData.bomItemIds = d.bomItemIds;
+  if (d.workstationId !== undefined) updateData.workstationId = d.workstationId;
+  if (d.cycleTimeSeconds !== undefined) updateData.cycleTimeSeconds = d.cycleTimeSeconds;
+  if (d.specialCharacteristics !== undefined) updateData.specialCharacteristics = d.specialCharacteristics;
   const [node] = await db.update(processNodesTable).set(updateData).where(eq(processNodesTable.id, params.data.nodeId)).returning();
   if (!node) {
     res.status(404).json({ error: "Process node not found" });

@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, desc } from "drizzle-orm";
-import { db, chatMessagesTable, programsTable, bomItemsTable, toolingTable, supplierSourcingTable, suppliersTable, openIssuesTable, milestonesTable, processFlowsTable, processNodesTable, ppapPackagesTable } from "@workspace/db";
+import { db, chatMessagesTable, programsTable, bomItemsTable, toolingTable, supplierSourcingTable, suppliersTable, openIssuesTable, milestonesTable, processFlowsTable, processNodesTable, ppapPackagesTable, type Tooling as DbTooling } from "@workspace/db";
 import { anthropic } from "@workspace/integrations-anthropic-ai";
 import { GetChatHistoryParams, SendChatMessageParams, SendChatMessageBody } from "@workspace/api-zod";
 
@@ -27,8 +27,13 @@ When your response should update the workspace, include a JSON block wrapped in 
 <workspace_action>{"type":"dashboard","view":"ppap_matrix"}</workspace_action>
 <workspace_action>{"type":"dashboard","view":"timing_gantt"}</workspace_action>
 <workspace_action>{"type":"dashboard","view":"open_issues"}</workspace_action>
-<workspace_action>{"type":"dashboard","view":"supplier_risk"}</workspace_action>
-<workspace_action>{"type":"process_flow","action":"open","flow_id":"1"}</workspace_action>
+<workspace_action>{"type":"dashboard","view":"supplier_scorecard"}</workspace_action>
+<workspace_action>{"type":"process_flow"}</workspace_action>
+<workspace_action>{"type":"process_flow","node_id":"5"}</workspace_action>
+<workspace_action>{"type":"process_flow","graph_action":{"operation":"add_node","node_type":"OPERATION","label":"New Assembly Step"}}</workspace_action>
+<workspace_action>{"type":"process_flow","graph_action":{"operation":"remove_node","node_id":"3"}}</workspace_action>
+<workspace_action>{"type":"process_flow","graph_action":{"operation":"connect","source":"2","target":"4"}}</workspace_action>
+<workspace_action>{"type":"process_flow","graph_action":{"operation":"highlight","node_id":"5"}}</workspace_action>
 <workspace_action>{"type":"detail","entity":"tooling","id":"1"}</workspace_action>
 
 RESPONSE STYLE:
@@ -83,13 +88,13 @@ router.post("/programs/:id/chat", async (req, res): Promise<void> => {
   const makeItems = bomItems.filter(b => b.makeOrBuy === "MAKE");
   const buyItems = bomItems.filter(b => b.makeOrBuy === "BUY");
 
-  let toolingData: any[] = [];
+  const toolingData: { part: string; tools: DbTooling[] }[] = [];
   for (const item of makeItems) {
     const tools = await db.select().from(toolingTable).where(eq(toolingTable.bomItemId, item.id));
     toolingData.push({ part: item.partNumber + " " + item.partName, tools });
   }
 
-  let sourcingData: any[] = [];
+  const sourcingData: { part: string; sourcing: typeof supplierSourcingTable.$inferSelect; supplierName: string }[] = [];
   for (const item of buyItems) {
     const [sourcing] = await db.select().from(supplierSourcingTable).where(eq(supplierSourcingTable.bomItemId, item.id));
     if (sourcing) {
@@ -102,7 +107,7 @@ router.post("/programs/:id/chat", async (req, res): Promise<void> => {
     }
   }
 
-  let ppapData: any[] = [];
+  const ppapData: { part: string; ppap: typeof ppapPackagesTable.$inferSelect }[] = [];
   for (const item of bomItems) {
     const [ppap] = await db.select().from(ppapPackagesTable).where(eq(ppapPackagesTable.bomItemId, item.id));
     if (ppap) {
@@ -122,7 +127,7 @@ BOM ITEMS (${bomItems.length} total, ${makeItems.length} MAKE, ${buyItems.length
 ${bomItems.map(b => `- ${b.partNumber} ${b.partName} [${b.makeOrBuy}] Status: ${b.status}`).join("\n")}
 
 TOOLING STATUS (MAKE parts):
-${toolingData.map(t => `- ${t.part}: ${t.tools.map((tool: any) => `${tool.toolType} - ${tool.overallStatus}`).join(", ") || "No tooling records"}`).join("\n")}
+${toolingData.map(t => `- ${t.part}: ${t.tools.map(tool => `${tool.toolType} - ${tool.overallStatus}`).join(", ") || "No tooling records"}`).join("\n")}
 
 SOURCING STATUS (BUY parts):
 ${sourcingData.map(s => `- ${s.part}: ${s.sourcing.overallStatus} | Supplier: ${s.supplierName}`).join("\n")}
@@ -185,9 +190,10 @@ ${flows.map(f => `- ${f.name} (${f.status}) ID: ${f.id}`).join("\n")}`;
 
     res.write(`data: ${JSON.stringify({ done: true, workspaceAction })}\n\n`);
     res.end();
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Chat error:", error);
-    res.write(`data: ${JSON.stringify({ error: error.message || "An error occurred" })}\n\n`);
+    const message = error instanceof Error ? error.message : "An error occurred";
+    res.write(`data: ${JSON.stringify({ error: message })}\n\n`);
     res.end();
   }
 });

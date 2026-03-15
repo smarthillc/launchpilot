@@ -568,7 +568,11 @@ export const CreateProcessFlowParams = zod.object({
   id: zod.coerce.number(),
 });
 
-export const CreateProcessFlowBody = zod.unknown();
+export const CreateProcessFlowBody = zod.object({
+  name: zod.string(),
+  version: zod.number().optional(),
+  status: zod.enum(["Draft", "Under Review", "Approved", "Superseded"]).optional(),
+});
 
 /**
  * @summary Get process flow with nodes and edges
@@ -639,7 +643,11 @@ export const UpdateProcessFlowParams = zod.object({
   id: zod.coerce.number(),
 });
 
-export const UpdateProcessFlowBody = zod.unknown();
+export const UpdateProcessFlowBody = zod.object({
+  name: zod.string().optional(),
+  version: zod.number().optional(),
+  status: zod.enum(["Draft", "Under Review", "Approved", "Superseded"]).optional(),
+});
 
 export const UpdateProcessFlowResponse = zod.object({
   id: zod.number(),

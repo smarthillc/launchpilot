@@ -1,10 +1,20 @@
-import { useGetProgram, useListBomItems, useListTooling, useGetSourcing, useGetPpap } from "@workspace/api-client-react";
+import { useGetProgram, useListBomItems, useListTooling, useGetPpap } from "@workspace/api-client-react";
+import type { BomItem, Tooling } from "@workspace/api-client-react";
 import { useWorkspaceStore } from "@/lib/store";
-import { Folder, FolderOpen, FileText, Settings, Truck, FileCheck, ChevronRight, ChevronDown, Wrench, Package, ShoppingCart } from "lucide-react";
-import { useState } from "react";
+import { Folder, FolderOpen, FileText, Settings, Truck, FileCheck, ChevronRight, ChevronDown, Wrench, ShoppingCart } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-function TreeNode({ name, icon: Icon, children, isDefaultOpen = false, statusColor, onClick }: any) {
+interface TreeNodeProps {
+  name: string;
+  icon: React.ComponentType<{ size?: number; className?: string }>;
+  children?: ReactNode;
+  isDefaultOpen?: boolean;
+  statusColor?: string;
+  onClick?: () => void;
+}
+
+function TreeNode({ name, icon: Icon, children, isDefaultOpen = false, statusColor, onClick }: TreeNodeProps) {
   const [isOpen, setIsOpen] = useState(isDefaultOpen);
 
   return (
@@ -36,14 +46,14 @@ function TreeNode({ name, icon: Icon, children, isDefaultOpen = false, statusCol
   );
 }
 
-function MakePartNode({ part }: { part: any }) {
+function MakePartNode({ part }: { part: BomItem }) {
   const { data: tooling } = useListTooling(part.id);
   const { data: ppap } = useGetPpap(part.id);
 
   const toolingStatus = tooling?.length
-    ? tooling.every((t: any) => t.overallStatus === "Complete") ? "green"
-      : tooling.some((t: any) => t.overallStatus === "Behind") ? "red"
-      : tooling.some((t: any) => t.overallStatus === "At Risk") ? "amber"
+    ? tooling.every((t: Tooling) => t.overallStatus === "Complete") ? "green"
+      : tooling.some((t: Tooling) => t.overallStatus === "Behind") ? "red"
+      : tooling.some((t: Tooling) => t.overallStatus === "At Risk") ? "amber"
       : "green"
     : "slate";
 
@@ -57,7 +67,7 @@ function MakePartNode({ part }: { part: any }) {
   return (
     <TreeNode name={`${part.partNumber} — ${part.partName}`} icon={Settings} statusColor={toolingStatus}>
       <TreeNode name="Tooling" icon={Wrench} statusColor={toolingStatus}>
-        {tooling?.map((tool: any) => (
+        {tooling?.map((tool: Tooling) => (
           <TreeNode
             key={tool.id}
             name={`${tool.toolType} — ${tool.overallStatus}`}
@@ -89,7 +99,7 @@ function MakePartNode({ part }: { part: any }) {
   );
 }
 
-function BuyPartNode({ part }: { part: any }) {
+function BuyPartNode({ part }: { part: BomItem }) {
   const { data: ppap } = useGetPpap(part.id);
 
   const ppapStatus = ppap
@@ -126,8 +136,8 @@ export function NavigatorTab() {
   if (!programId) return <div className="p-8 text-slate-500 text-center">Select a program</div>;
   if (progLoading || bomLoading) return <div className="p-8 text-slate-500">Loading structure...</div>;
 
-  const makeParts = bomItems?.filter(i => i.makeOrBuy === 'MAKE') || [];
-  const buyParts = bomItems?.filter(i => i.makeOrBuy === 'BUY') || [];
+  const makeParts = bomItems?.filter((i: BomItem) => i.makeOrBuy === 'MAKE') || [];
+  const buyParts = bomItems?.filter((i: BomItem) => i.makeOrBuy === 'BUY') || [];
 
   return (
     <div className="h-full overflow-y-auto p-4 bg-slate-900/50">
@@ -145,13 +155,13 @@ export function NavigatorTab() {
 
         <TreeNode name="BOM" icon={FolderOpen} isDefaultOpen>
           <TreeNode name={`MAKE Parts (${makeParts.length})`} icon={FolderOpen} isDefaultOpen>
-            {makeParts.map(part => (
+            {makeParts.map((part: BomItem) => (
               <MakePartNode key={part.id} part={part} />
             ))}
           </TreeNode>
 
           <TreeNode name={`BUY Parts (${buyParts.length})`} icon={FolderOpen} isDefaultOpen>
-            {buyParts.map(part => (
+            {buyParts.map((part: BomItem) => (
               <BuyPartNode key={part.id} part={part} />
             ))}
           </TreeNode>

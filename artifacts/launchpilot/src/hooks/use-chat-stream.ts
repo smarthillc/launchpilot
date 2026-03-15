@@ -115,11 +115,11 @@ export function useChatStream(programId: number | null) {
         }
       }
 
-    } catch (err: any) {
-      if (err.name === 'AbortError') {
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') {
         console.log('Stream aborted');
       } else {
-        setError(err.message || 'An error occurred');
+        setError(err instanceof Error ? err.message : 'An error occurred');
         console.error(err);
       }
     } finally {

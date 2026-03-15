@@ -1356,6 +1356,29 @@ components:
         notes:
           type: string
 
+    CreateProcessFlowBody:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        version:
+          type: integer
+        status:
+          type: string
+          enum: [Draft, Under Review, Approved, Superseded]
+
+    UpdateProcessFlowBody:
+      type: object
+      properties:
+        name:
+          type: string
+        version:
+          type: integer
+        status:
+          type: string
+          enum: [Draft, Under Review, Approved, Superseded]
+
     ProcessFlow:
       type: object
       required: [id, programId, name, version, status, createdAt, updatedAt]

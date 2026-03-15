@@ -9,43 +9,55 @@ import {
   addEdge,
   MarkerType,
   BackgroundVariant,
+  type Node,
+  type Edge,
+  type Connection,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { useGetProcessFlow, useListProcessFlows } from "@workspace/api-client-react";
-import { useWorkspaceStore } from "@/lib/store";
+import type { ProcessNode as ApiProcessNode } from "@workspace/api-client-react";
+import { useWorkspaceStore, type ProcessFlowAction, type ProcessNodeType } from "@/lib/store";
 import { nodeTypes } from './ProcessNodes';
 import dagre from 'dagre';
 import { FileText, Settings, ShieldAlert, Wrench } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '../ui/card';
 import { cn } from '@/lib/utils';
 
-// Layout algorithm
-const dagreGraph = new dagre.graphlib.Graph();
-dagreGraph.setDefaultEdgeLabel(() => ({}));
+interface FlowNodeData {
+  label: string;
+  stepNumber: number;
+  fullData: ApiProcessNode;
+  highlighted?: boolean;
+  [key: string]: unknown;
+}
 
-const getLayoutedElements = (nodes: any[], edges: any[], direction = 'TB') => {
+type FlowNode = Node<FlowNodeData>;
+
+const getLayoutedElements = (nodes: FlowNode[], edges: Edge[], direction = 'TB') => {
+  const g = new dagre.graphlib.Graph();
+  g.setDefaultEdgeLabel(() => ({}));
   const isHorizontal = direction === 'LR';
-  dagreGraph.setGraph({ rankdir: direction });
+  g.setGraph({ rankdir: direction });
 
   nodes.forEach((node) => {
-    dagreGraph.setNode(node.id, { width: 80, height: 80 });
+    g.setNode(node.id, { width: 80, height: 80 });
   });
 
   edges.forEach((edge) => {
-    dagreGraph.setEdge(edge.source, edge.target);
+    g.setEdge(edge.source, edge.target);
   });
 
-  dagre.layout(dagreGraph);
+  dagre.layout(g);
 
-  const layoutedNodes = nodes.map((node) => {
-    const nodeWithPosition = dagreGraph.node(node.id);
+  const layoutedNodes: FlowNode[] = nodes.map((node) => {
+    const pos = g.node(node.id);
     return {
       ...node,
-      targetPosition: isHorizontal ? 'left' : 'top',
-      sourcePosition: isHorizontal ? 'right' : 'bottom',
+      targetPosition: isHorizontal ? 'left' as const : 'top' as const,
+      sourcePosition: isHorizontal ? 'right' as const : 'bottom' as const,
       position: {
-        x: nodeWithPosition.x - 40,
-        y: nodeWithPosition.y - 40,
+        x: pos.x - 40,
+        y: pos.y - 40,
       },
     };
   });
@@ -53,32 +65,108 @@ const getLayoutedElements = (nodes: any[], edges: any[], direction = 'TB') => {
   return { nodes: layoutedNodes, edges };
 };
 
+function applyGraphAction(
+  action: ProcessFlowAction,
+  currentNodes: FlowNode[],
+  currentEdges: Edge[],
+): { nodes: FlowNode[]; edges: Edge[] } {
+  switch (action.operation) {
+    case 'add_node': {
+      const newId = action.node_id || `node-${Date.now()}`;
+      const validNodeTypes: ProcessNodeType[] = ['OPERATION', 'INSPECTION', 'TRANSPORT', 'STORAGE', 'DELAY', 'REWORK', 'DECISION', 'RECEIVE', 'SHIP'];
+      const nodeType: ProcessNodeType = (action.node_type && validNodeTypes.includes(action.node_type)) ? action.node_type : 'OPERATION';
+      const newNode: FlowNode = {
+        id: newId,
+        type: nodeType,
+        position: action.position || { x: 300, y: currentNodes.length * 120 },
+        data: {
+          label: action.label || 'New Node',
+          stepNumber: currentNodes.length + 1,
+          fullData: {
+            id: Date.now(),
+            processFlowId: 0,
+            nodeType,
+            stepNumber: currentNodes.length + 1,
+            operationName: action.label || 'New Node',
+            positionX: action.position?.x ?? 300,
+            positionY: action.position?.y ?? currentNodes.length * 120,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          },
+        },
+      };
+      return { nodes: [...currentNodes, newNode], edges: currentEdges };
+    }
+
+    case 'remove_node': {
+      if (!action.node_id) return { nodes: currentNodes, edges: currentEdges };
+      return {
+        nodes: currentNodes.filter(n => n.id !== action.node_id),
+        edges: currentEdges.filter(e => e.source !== action.node_id && e.target !== action.node_id),
+      };
+    }
+
+    case 'connect': {
+      if (!action.source || !action.target) return { nodes: currentNodes, edges: currentEdges };
+      const newEdge: Edge = {
+        id: `e-${action.source}-${action.target}`,
+        source: action.source,
+        target: action.target,
+        type: 'smoothstep',
+        markerEnd: { type: MarkerType.ArrowClosed, color: '#3B82F6' },
+        style: { stroke: '#3B82F6', strokeWidth: 2 },
+      };
+      return { nodes: currentNodes, edges: [...currentEdges, newEdge] };
+    }
+
+    case 'highlight': {
+      if (!action.node_id) return { nodes: currentNodes, edges: currentEdges };
+      return {
+        nodes: currentNodes.map(n =>
+          n.id === action.node_id
+            ? { ...n, data: { ...n.data, highlighted: true }, style: { border: '2px solid #EAB308', borderRadius: '8px' } }
+            : n
+        ),
+        edges: currentEdges,
+      };
+    }
+
+    default:
+      return { nodes: currentNodes, edges: currentEdges };
+  }
+}
+
 export function ProcessFlowTab() {
   const programId = useWorkspaceStore(s => s.selectedProgramId);
   const selectedNodeId = useWorkspaceStore(s => s.selectedNodeId);
   const setSelectedNodeId = useWorkspaceStore(s => s.setSelectedNodeId);
+  const pendingGraphAction = useWorkspaceStore(s => s.pendingGraphAction);
+  const clearPendingGraphAction = useWorkspaceStore(s => s.clearPendingGraphAction);
 
   const { data: flows } = useListProcessFlows(programId ?? 0, { query: { enabled: !!programId } });
   const flowId = flows?.[0]?.id;
   const { data: flowData, isLoading } = useGetProcessFlow(flowId ?? 0, { query: { enabled: !!flowId } });
 
-  const [nodes, setNodes, onNodesChange] = useNodesState([]);
-  const [edges, setEdges, onEdgesChange] = useEdgesState([]);
+  const [nodes, setNodes, onNodesChange] = useNodesState<FlowNode>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
 
   useEffect(() => {
     if (flowData) {
-      const initialNodes = flowData.nodes.map(n => ({
+      const initialNodes: FlowNode[] = flowData.nodes.map((n: ApiProcessNode) => ({
         id: n.id.toString(),
         type: n.nodeType,
-        position: { x: parseFloat(n.positionX) || 0, y: parseFloat(n.positionY) || 0 },
-        data: { 
-          label: n.operationName, 
+        position: {
+          x: typeof n.positionX === 'string' ? parseFloat(n.positionX) || 0 : n.positionX,
+          y: typeof n.positionY === 'string' ? parseFloat(n.positionY) || 0 : n.positionY,
+        },
+        data: {
+          label: n.operationName,
           stepNumber: n.stepNumber,
-          fullData: n 
+          fullData: n,
         },
       }));
 
-      const initialEdges = flowData.edges.map(e => ({
+      const initialEdges: Edge[] = flowData.edges.map(e => ({
         id: e.id.toString(),
         source: e.sourceNodeId.toString(),
         target: e.targetNodeId.toString(),
@@ -89,19 +177,35 @@ export function ProcessFlowTab() {
         style: { stroke: '#3B82F6', strokeWidth: 2 },
       }));
 
-      // Apply auto layout
       const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(initialNodes, initialEdges);
       setNodes(layoutedNodes);
       setEdges(layoutedEdges);
     }
   }, [flowData, setNodes, setEdges]);
 
-  const onConnect = useCallback((params: any) => setEdges((eds) => addEdge(params, eds)), [setEdges]);
+  useEffect(() => {
+    if (pendingGraphAction) {
+      const result = applyGraphAction(pendingGraphAction, nodes, edges);
+      if (pendingGraphAction.operation === 'add_node' || pendingGraphAction.operation === 'remove_node' || pendingGraphAction.operation === 'connect') {
+        const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(result.nodes, result.edges);
+        setNodes(layoutedNodes);
+        setEdges(layoutedEdges);
+      } else {
+        setNodes(result.nodes);
+        setEdges(result.edges);
+      }
+      clearPendingGraphAction();
+    }
+  }, [pendingGraphAction, nodes, edges, setNodes, setEdges, clearPendingGraphAction]);
 
-  const selectedNode = useMemo(() => {
+  const onConnect = useCallback((params: Connection) => setEdges((eds) => addEdge(params, eds)), [setEdges]);
+
+  const selectedNode = useMemo((): FlowNode | undefined => {
     if (selectedNodeId) return nodes.find(n => n.id === selectedNodeId);
-    return null;
+    return undefined;
   }, [nodes, selectedNodeId]);
+
+  const selectedFullData = selectedNode?.data?.fullData;
 
   if (isLoading) return <div className="p-8 text-slate-400 h-full bg-slate-900">Loading process flow...</div>;
 
@@ -122,8 +226,8 @@ export function ProcessFlowTab() {
         >
           <Background variant={BackgroundVariant.Dots} gap={24} size={1} color="#334155" />
           <Controls className="fill-slate-200" />
-          <MiniMap 
-            nodeColor={(n: any) => {
+          <MiniMap
+            nodeColor={(n) => {
               if (n.type === 'OPERATION') return '#3B82F6';
               if (n.type === 'INSPECTION') return '#22C55E';
               if (n.type === 'DECISION') return '#EAB308';
@@ -133,12 +237,11 @@ export function ProcessFlowTab() {
         </ReactFlow>
       </div>
 
-      {/* Slide-out Detail Panel */}
       <div className={cn(
         "w-80 bg-slate-900 border-l border-slate-800 shadow-2xl transition-all duration-300 flex flex-col absolute right-0 top-0 bottom-0 z-10",
         selectedNode ? "translate-x-0" : "translate-x-full"
       )}>
-        {selectedNode && selectedNode.data.fullData && (
+        {selectedNode && selectedFullData && (
           <>
             <div className="p-4 border-b border-slate-800 bg-slate-900/80 backdrop-blur shrink-0 flex items-start justify-between">
               <div>
@@ -149,14 +252,14 @@ export function ProcessFlowTab() {
                   Type: {selectedNode.type}
                 </span>
               </div>
-              <button 
+              <button
                 onClick={() => setSelectedNodeId(null)}
                 className="text-slate-500 hover:text-slate-300 p-1"
               >
                 ✕
               </button>
             </div>
-            
+
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
               <Card className="bg-slate-800/50 border-slate-700">
                 <CardHeader className="p-3 pb-0">
@@ -165,17 +268,17 @@ export function ProcessFlowTab() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-3 text-sm text-slate-300 space-y-2">
-                  <p>{(selectedNode.data.fullData as any).operationDescription || 'No description provided.'}</p>
+                  <p>{selectedFullData.operationDescription || 'No description provided.'}</p>
                   <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-slate-700/50 font-mono text-xs">
-                    <div>Cycle Time: <span className="text-blue-400">{(selectedNode.data.fullData as any).cycleTimeSeconds ? `${(selectedNode.data.fullData as any).cycleTimeSeconds}s` : 'N/A'}</span></div>
-                    <div>Station: <span className="text-blue-400">{(selectedNode.data.fullData as any).workstationId || 'N/A'}</span></div>
-                    <div>Step #: <span className="text-blue-400">{(selectedNode.data.fullData as any).stepNumber}</span></div>
-                    <div>Node ID: <span className="text-blue-400">{(selectedNode.data.fullData as any).id}</span></div>
+                    <div>Cycle Time: <span className="text-blue-400">{selectedFullData.cycleTimeSeconds ? `${selectedFullData.cycleTimeSeconds}s` : 'N/A'}</span></div>
+                    <div>Station: <span className="text-blue-400">{selectedFullData.workstationId || 'N/A'}</span></div>
+                    <div>Step #: <span className="text-blue-400">{selectedFullData.stepNumber}</span></div>
+                    <div>Node ID: <span className="text-blue-400">{selectedFullData.id}</span></div>
                   </div>
                 </CardContent>
               </Card>
 
-              {(selectedNode.data.fullData as any).specialCharacteristics && (
+              {selectedFullData.specialCharacteristics && (
                 <Card className="bg-amber-950/20 border-amber-900/50">
                   <CardHeader className="p-3 pb-0">
                     <CardTitle className="text-xs text-amber-400 flex items-center gap-2 uppercase tracking-wider">
@@ -183,12 +286,12 @@ export function ProcessFlowTab() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="p-3 pt-2 text-sm text-slate-300">
-                    <p className="text-xs">{(selectedNode.data.fullData as any).specialCharacteristics}</p>
+                    <p className="text-xs">{selectedFullData.specialCharacteristics}</p>
                   </CardContent>
                 </Card>
               )}
 
-              {(selectedNode.data.fullData as any).bomItemIds && (selectedNode.data.fullData as any).bomItemIds.length > 0 && (
+              {selectedFullData.bomItemIds && selectedFullData.bomItemIds.length > 0 && (
                 <Card className="bg-slate-800/50 border-slate-700">
                   <CardHeader className="p-3 pb-0">
                     <CardTitle className="text-xs text-slate-400 flex items-center gap-2 uppercase tracking-wider">
@@ -197,7 +300,7 @@ export function ProcessFlowTab() {
                   </CardHeader>
                   <CardContent className="p-3 pt-2 text-sm text-slate-300">
                     <div className="space-y-1 text-xs font-mono">
-                      {(selectedNode.data.fullData as any).bomItemIds.map((id: number) => (
+                      {selectedFullData.bomItemIds.map((id: number) => (
                         <div key={id} className="px-2 py-1 bg-slate-700/50 rounded">BOM Item #{id}</div>
                       ))}
                     </div>
@@ -213,9 +316,9 @@ export function ProcessFlowTab() {
                 </CardHeader>
                 <CardContent className="p-3 pt-2 text-sm text-slate-300">
                   <div className="space-y-1 text-xs font-mono">
-                    <div className="flex justify-between"><span className="text-slate-500">Flow ID:</span> <span>{(selectedNode.data.fullData as any).processFlowId}</span></div>
-                    <div className="flex justify-between"><span className="text-slate-500">Position:</span> <span>({(selectedNode.data.fullData as any).positionX}, {(selectedNode.data.fullData as any).positionY})</span></div>
-                    <div className="flex justify-between"><span className="text-slate-500">Created:</span> <span>{new Date((selectedNode.data.fullData as any).createdAt).toLocaleDateString()}</span></div>
+                    <div className="flex justify-between"><span className="text-slate-500">Flow ID:</span> <span>{selectedFullData.processFlowId}</span></div>
+                    <div className="flex justify-between"><span className="text-slate-500">Position:</span> <span>({selectedFullData.positionX}, {selectedFullData.positionY})</span></div>
+                    <div className="flex justify-between"><span className="text-slate-500">Created:</span> <span>{new Date(selectedFullData.createdAt).toLocaleDateString()}</span></div>
                   </div>
                 </CardContent>
               </Card>

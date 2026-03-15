@@ -504,6 +504,38 @@ export interface ProcessFlow {
   updatedAt: string;
 }
 
+export type CreateProcessFlowBodyStatus =
+  (typeof CreateProcessFlowBodyStatus)[keyof typeof CreateProcessFlowBodyStatus];
+
+export const CreateProcessFlowBodyStatus = {
+  Draft: "Draft",
+  Under_Review: "Under Review",
+  Approved: "Approved",
+  Superseded: "Superseded",
+} as const;
+
+export interface CreateProcessFlowBody {
+  name: string;
+  version?: number;
+  status?: CreateProcessFlowBodyStatus;
+}
+
+export type UpdateProcessFlowBodyStatus =
+  (typeof UpdateProcessFlowBodyStatus)[keyof typeof UpdateProcessFlowBodyStatus];
+
+export const UpdateProcessFlowBodyStatus = {
+  Draft: "Draft",
+  Under_Review: "Under Review",
+  Approved: "Approved",
+  Superseded: "Superseded",
+} as const;
+
+export interface UpdateProcessFlowBody {
+  name?: string;
+  version?: number;
+  status?: UpdateProcessFlowBodyStatus;
+}
+
 export type ProcessFlowDetailStatus =
   (typeof ProcessFlowDetailStatus)[keyof typeof ProcessFlowDetailStatus];
 
