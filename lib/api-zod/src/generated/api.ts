@@ -22,11 +22,11 @@ export const ListProgramsResponseItem = zod.object({
   name: zod.string(),
   customerOem: zod.string(),
   plantLocation: zod.string(),
-  sopDate: zod.date(),
+  sopDate: zod.string(),
   currentPhase: zod.number(),
   status: zod.enum(["Green", "Yellow", "Red"]),
-  createdAt: zod.date(),
-  updatedAt: zod.date(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
 });
 export const ListProgramsResponse = zod.array(ListProgramsResponseItem);
 
@@ -37,7 +37,7 @@ export const CreateProgramBody = zod.object({
   name: zod.string(),
   customerOem: zod.string(),
   plantLocation: zod.string(),
-  sopDate: zod.date(),
+  sopDate: zod.string(),
   currentPhase: zod.number(),
   status: zod.enum(["Green", "Yellow", "Red"]).optional(),
 });
@@ -54,11 +54,11 @@ export const GetProgramResponse = zod.object({
   name: zod.string(),
   customerOem: zod.string(),
   plantLocation: zod.string(),
-  sopDate: zod.date(),
+  sopDate: zod.string(),
   currentPhase: zod.number(),
   status: zod.enum(["Green", "Yellow", "Red"]),
-  createdAt: zod.date(),
-  updatedAt: zod.date(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
 });
 
 /**
@@ -72,7 +72,7 @@ export const UpdateProgramBody = zod.object({
   name: zod.string().optional(),
   customerOem: zod.string().optional(),
   plantLocation: zod.string().optional(),
-  sopDate: zod.date().optional(),
+  sopDate: zod.string().optional(),
   currentPhase: zod.number().optional(),
   status: zod.enum(["Green", "Yellow", "Red"]).optional(),
 });
@@ -82,11 +82,11 @@ export const UpdateProgramResponse = zod.object({
   name: zod.string(),
   customerOem: zod.string(),
   plantLocation: zod.string(),
-  sopDate: zod.date(),
+  sopDate: zod.string(),
   currentPhase: zod.number(),
   status: zod.enum(["Green", "Yellow", "Red"]),
-  createdAt: zod.date(),
-  updatedAt: zod.date(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
 });
 
 /**
@@ -110,8 +110,8 @@ export const ListBomItemsResponseItem = zod.object({
   commodityGroup: zod.string().nullish(),
   revisionLevel: zod.string().nullish(),
   status: zod.enum(["Active", "Pending Change", "Obsolete"]),
-  createdAt: zod.date(),
-  updatedAt: zod.date(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
 });
 export const ListBomItemsResponse = zod.array(ListBomItemsResponseItem);
 
@@ -159,8 +159,8 @@ export const UpdateBomItemResponse = zod.object({
   commodityGroup: zod.string().nullish(),
   revisionLevel: zod.string().nullish(),
   status: zod.enum(["Active", "Pending Change", "Obsolete"]),
-  createdAt: zod.date(),
-  updatedAt: zod.date(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
 });
 
 /**
@@ -185,29 +185,29 @@ export const ListToolingResponseItem = zod.object({
   toolBuilder: zod.string().nullish(),
   toolLocation: zod.string().nullish(),
   cavitation: zod.string().nullish(),
-  designReleasePlanned: zod.date().nullish(),
-  designReleaseActual: zod.date().nullish(),
-  steelCutPlanned: zod.date().nullish(),
-  steelCutActual: zod.date().nullish(),
-  t1Planned: zod.date().nullish(),
-  t1Actual: zod.date().nullish(),
+  designReleasePlanned: zod.string().nullish(),
+  designReleaseActual: zod.string().nullish(),
+  steelCutPlanned: zod.string().nullish(),
+  steelCutActual: zod.string().nullish(),
+  t1Planned: zod.string().nullish(),
+  t1Actual: zod.string().nullish(),
   t1Status: zod.string().nullish(),
   t1Notes: zod.string().nullish(),
-  t2Planned: zod.date().nullish(),
-  t2Actual: zod.date().nullish(),
+  t2Planned: zod.string().nullish(),
+  t2Actual: zod.string().nullish(),
   t2Status: zod.string().nullish(),
   t2Notes: zod.string().nullish(),
-  t3TfPlanned: zod.date().nullish(),
-  t3TfActual: zod.date().nullish(),
+  t3TfPlanned: zod.string().nullish(),
+  t3TfActual: zod.string().nullish(),
   t3TfStatus: zod.string().nullish(),
   t3TfNotes: zod.string().nullish(),
-  toolApprovalDate: zod.date().nullish(),
+  toolApprovalDate: zod.string().nullish(),
   overallStatus: zod.enum(["On Track", "At Risk", "Behind", "Complete"]),
-  costQuoted: zod.number().nullish(),
-  costActual: zod.number().nullish(),
+  costQuoted: zod.string().nullish(),
+  costActual: zod.string().nullish(),
   poNumber: zod.string().nullish(),
-  createdAt: zod.date(),
-  updatedAt: zod.date(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
 });
 export const ListToolingResponse = zod.array(ListToolingResponseItem);
 
@@ -224,15 +224,15 @@ export const CreateToolingBody = zod.object({
   toolBuilder: zod.string().optional(),
   toolLocation: zod.string().optional(),
   cavitation: zod.string().optional(),
-  designReleasePlanned: zod.date().optional(),
-  steelCutPlanned: zod.date().optional(),
-  t1Planned: zod.date().optional(),
-  t2Planned: zod.date().optional(),
-  t3TfPlanned: zod.date().optional(),
+  designReleasePlanned: zod.string().optional(),
+  steelCutPlanned: zod.string().optional(),
+  t1Planned: zod.string().optional(),
+  t2Planned: zod.string().optional(),
+  t3TfPlanned: zod.string().optional(),
   overallStatus: zod
     .enum(["On Track", "At Risk", "Behind", "Complete"])
     .optional(),
-  costQuoted: zod.number().optional(),
+  costQuoted: zod.string().optional(),
   poNumber: zod.string().optional(),
 });
 
@@ -249,28 +249,28 @@ export const UpdateToolingBody = zod.object({
   toolBuilder: zod.string().optional(),
   toolLocation: zod.string().optional(),
   cavitation: zod.string().optional(),
-  designReleasePlanned: zod.date().optional(),
-  designReleaseActual: zod.date().optional(),
-  steelCutPlanned: zod.date().optional(),
-  steelCutActual: zod.date().optional(),
-  t1Planned: zod.date().optional(),
-  t1Actual: zod.date().optional(),
+  designReleasePlanned: zod.string().optional(),
+  designReleaseActual: zod.string().optional(),
+  steelCutPlanned: zod.string().optional(),
+  steelCutActual: zod.string().optional(),
+  t1Planned: zod.string().optional(),
+  t1Actual: zod.string().optional(),
   t1Status: zod.string().optional(),
   t1Notes: zod.string().optional(),
-  t2Planned: zod.date().optional(),
-  t2Actual: zod.date().optional(),
+  t2Planned: zod.string().optional(),
+  t2Actual: zod.string().optional(),
   t2Status: zod.string().optional(),
   t2Notes: zod.string().optional(),
-  t3TfPlanned: zod.date().optional(),
-  t3TfActual: zod.date().optional(),
+  t3TfPlanned: zod.string().optional(),
+  t3TfActual: zod.string().optional(),
   t3TfStatus: zod.string().optional(),
   t3TfNotes: zod.string().optional(),
-  toolApprovalDate: zod.date().optional(),
+  toolApprovalDate: zod.string().optional(),
   overallStatus: zod
     .enum(["On Track", "At Risk", "Behind", "Complete"])
     .optional(),
-  costQuoted: zod.number().optional(),
-  costActual: zod.number().optional(),
+  costQuoted: zod.string().optional(),
+  costActual: zod.string().optional(),
   poNumber: zod.string().optional(),
 });
 
@@ -282,29 +282,29 @@ export const UpdateToolingResponse = zod.object({
   toolBuilder: zod.string().nullish(),
   toolLocation: zod.string().nullish(),
   cavitation: zod.string().nullish(),
-  designReleasePlanned: zod.date().nullish(),
-  designReleaseActual: zod.date().nullish(),
-  steelCutPlanned: zod.date().nullish(),
-  steelCutActual: zod.date().nullish(),
-  t1Planned: zod.date().nullish(),
-  t1Actual: zod.date().nullish(),
+  designReleasePlanned: zod.string().nullish(),
+  designReleaseActual: zod.string().nullish(),
+  steelCutPlanned: zod.string().nullish(),
+  steelCutActual: zod.string().nullish(),
+  t1Planned: zod.string().nullish(),
+  t1Actual: zod.string().nullish(),
   t1Status: zod.string().nullish(),
   t1Notes: zod.string().nullish(),
-  t2Planned: zod.date().nullish(),
-  t2Actual: zod.date().nullish(),
+  t2Planned: zod.string().nullish(),
+  t2Actual: zod.string().nullish(),
   t2Status: zod.string().nullish(),
   t2Notes: zod.string().nullish(),
-  t3TfPlanned: zod.date().nullish(),
-  t3TfActual: zod.date().nullish(),
+  t3TfPlanned: zod.string().nullish(),
+  t3TfActual: zod.string().nullish(),
   t3TfStatus: zod.string().nullish(),
   t3TfNotes: zod.string().nullish(),
-  toolApprovalDate: zod.date().nullish(),
+  toolApprovalDate: zod.string().nullish(),
   overallStatus: zod.enum(["On Track", "At Risk", "Behind", "Complete"]),
-  costQuoted: zod.number().nullish(),
-  costActual: zod.number().nullish(),
+  costQuoted: zod.string().nullish(),
+  costActual: zod.string().nullish(),
   poNumber: zod.string().nullish(),
-  createdAt: zod.date(),
-  updatedAt: zod.date(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
 });
 
 /**
@@ -317,23 +317,23 @@ export const GetSourcingParams = zod.object({
 export const GetSourcingResponse = zod.object({
   id: zod.number(),
   bomItemId: zod.number(),
-  rfqSentDate: zod.date().nullish(),
+  rfqSentDate: zod.string().nullish(),
   rfqSentTo: zod.array(zod.string()).nullish(),
-  dataPacketSentDate: zod.date().nullish(),
+  dataPacketSentDate: zod.string().nullish(),
   dataPacketContents: zod.string().nullish(),
   quotesReceived: zod.array(zod.object({}).passthrough()).nullish(),
-  quoteDueDate: zod.date().nullish(),
+  quoteDueDate: zod.string().nullish(),
   quoteComparisonNotes: zod.string().nullish(),
   awardedSupplierId: zod.number().nullish(),
-  awardDate: zod.date().nullish(),
+  awardDate: zod.string().nullish(),
   awardRationale: zod.string().nullish(),
   poNumber: zod.string().nullish(),
-  poValue: zod.number().nullish(),
-  toolKickOffDate: zod.date().nullish(),
-  firstSamplesDue: zod.date().nullish(),
-  firstSamplesReceived: zod.date().nullish(),
-  ppapSubmissionDue: zod.date().nullish(),
-  ppapSubmissionActual: zod.date().nullish(),
+  poValue: zod.string().nullish(),
+  toolKickOffDate: zod.string().nullish(),
+  firstSamplesDue: zod.string().nullish(),
+  firstSamplesReceived: zod.string().nullish(),
+  ppapSubmissionDue: zod.string().nullish(),
+  ppapSubmissionActual: zod.string().nullish(),
   ppapStatus: zod.string().nullish(),
   overallStatus: zod.enum([
     "RFQ Phase",
@@ -344,8 +344,8 @@ export const GetSourcingResponse = zod.object({
     "PPAP",
     "Production Ready",
   ]),
-  createdAt: zod.date(),
-  updatedAt: zod.date(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
 });
 
 /**
@@ -356,7 +356,7 @@ export const CreateSourcingParams = zod.object({
 });
 
 export const CreateSourcingBody = zod.object({
-  rfqSentDate: zod.date().optional(),
+  rfqSentDate: zod.string().optional(),
   rfqSentTo: zod.array(zod.string()).optional(),
   overallStatus: zod
     .enum([
@@ -379,22 +379,22 @@ export const UpdateSourcingParams = zod.object({
 });
 
 export const UpdateSourcingBody = zod.object({
-  rfqSentDate: zod.date().optional(),
+  rfqSentDate: zod.string().optional(),
   rfqSentTo: zod.array(zod.string()).optional(),
-  dataPacketSentDate: zod.date().optional(),
+  dataPacketSentDate: zod.string().optional(),
   dataPacketContents: zod.string().optional(),
-  quoteDueDate: zod.date().optional(),
+  quoteDueDate: zod.string().optional(),
   quoteComparisonNotes: zod.string().optional(),
   awardedSupplierId: zod.number().optional(),
-  awardDate: zod.date().optional(),
+  awardDate: zod.string().optional(),
   awardRationale: zod.string().optional(),
   poNumber: zod.string().optional(),
-  poValue: zod.number().optional(),
-  toolKickOffDate: zod.date().optional(),
-  firstSamplesDue: zod.date().optional(),
-  firstSamplesReceived: zod.date().optional(),
-  ppapSubmissionDue: zod.date().optional(),
-  ppapSubmissionActual: zod.date().optional(),
+  poValue: zod.string().optional(),
+  toolKickOffDate: zod.string().optional(),
+  firstSamplesDue: zod.string().optional(),
+  firstSamplesReceived: zod.string().optional(),
+  ppapSubmissionDue: zod.string().optional(),
+  ppapSubmissionActual: zod.string().optional(),
   ppapStatus: zod.string().optional(),
   overallStatus: zod
     .enum([
@@ -412,23 +412,23 @@ export const UpdateSourcingBody = zod.object({
 export const UpdateSourcingResponse = zod.object({
   id: zod.number(),
   bomItemId: zod.number(),
-  rfqSentDate: zod.date().nullish(),
+  rfqSentDate: zod.string().nullish(),
   rfqSentTo: zod.array(zod.string()).nullish(),
-  dataPacketSentDate: zod.date().nullish(),
+  dataPacketSentDate: zod.string().nullish(),
   dataPacketContents: zod.string().nullish(),
   quotesReceived: zod.array(zod.object({}).passthrough()).nullish(),
-  quoteDueDate: zod.date().nullish(),
+  quoteDueDate: zod.string().nullish(),
   quoteComparisonNotes: zod.string().nullish(),
   awardedSupplierId: zod.number().nullish(),
-  awardDate: zod.date().nullish(),
+  awardDate: zod.string().nullish(),
   awardRationale: zod.string().nullish(),
   poNumber: zod.string().nullish(),
-  poValue: zod.number().nullish(),
-  toolKickOffDate: zod.date().nullish(),
-  firstSamplesDue: zod.date().nullish(),
-  firstSamplesReceived: zod.date().nullish(),
-  ppapSubmissionDue: zod.date().nullish(),
-  ppapSubmissionActual: zod.date().nullish(),
+  poValue: zod.string().nullish(),
+  toolKickOffDate: zod.string().nullish(),
+  firstSamplesDue: zod.string().nullish(),
+  firstSamplesReceived: zod.string().nullish(),
+  ppapSubmissionDue: zod.string().nullish(),
+  ppapSubmissionActual: zod.string().nullish(),
   ppapStatus: zod.string().nullish(),
   overallStatus: zod.enum([
     "RFQ Phase",
@@ -439,8 +439,8 @@ export const UpdateSourcingResponse = zod.object({
     "PPAP",
     "Production Ready",
   ]),
-  createdAt: zod.date(),
-  updatedAt: zod.date(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
 });
 
 /**
@@ -459,8 +459,8 @@ export const ListSuppliersResponseItem = zod.object({
   qualityScore: zod.number().nullish(),
   deliveryScore: zod.number().nullish(),
   notes: zod.string().nullish(),
-  createdAt: zod.date(),
-  updatedAt: zod.date(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
 });
 export const ListSuppliersResponse = zod.array(ListSuppliersResponseItem);
 
@@ -501,8 +501,8 @@ export const GetSupplierResponse = zod.object({
   qualityScore: zod.number().nullish(),
   deliveryScore: zod.number().nullish(),
   notes: zod.string().nullish(),
-  createdAt: zod.date(),
-  updatedAt: zod.date(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
 });
 
 /**
@@ -539,8 +539,8 @@ export const UpdateSupplierResponse = zod.object({
   qualityScore: zod.number().nullish(),
   deliveryScore: zod.number().nullish(),
   notes: zod.string().nullish(),
-  createdAt: zod.date(),
-  updatedAt: zod.date(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
 });
 
 /**
@@ -556,8 +556,8 @@ export const ListProcessFlowsResponseItem = zod.object({
   name: zod.string(),
   version: zod.number(),
   status: zod.enum(["Draft", "Under Review", "Approved", "Superseded"]),
-  createdAt: zod.date(),
-  updatedAt: zod.date(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
 });
 export const ListProcessFlowsResponse = zod.array(ListProcessFlowsResponseItem);
 
@@ -611,8 +611,8 @@ export const GetProcessFlowResponse = zod.object({
       workstationId: zod.string().nullish(),
       cycleTimeSeconds: zod.number().nullish(),
       specialCharacteristics: zod.string().nullish(),
-      createdAt: zod.date(),
-      updatedAt: zod.date(),
+      createdAt: zod.string(),
+      updatedAt: zod.string(),
     }),
   ),
   edges: zod.array(
@@ -629,11 +629,11 @@ export const GetProcessFlowResponse = zod.object({
         "SCRAP",
       ]),
       label: zod.string().nullish(),
-      createdAt: zod.date(),
+      createdAt: zod.string(),
     }),
   ),
-  createdAt: zod.date(),
-  updatedAt: zod.date(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
 });
 
 /**
@@ -655,8 +655,8 @@ export const UpdateProcessFlowResponse = zod.object({
   name: zod.string(),
   version: zod.number(),
   status: zod.enum(["Draft", "Under Review", "Approved", "Superseded"]),
-  createdAt: zod.date(),
-  updatedAt: zod.date(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
 });
 
 /**
@@ -745,8 +745,8 @@ export const UpdateProcessNodeResponse = zod.object({
   workstationId: zod.string().nullish(),
   cycleTimeSeconds: zod.number().nullish(),
   specialCharacteristics: zod.string().nullish(),
-  createdAt: zod.date(),
-  updatedAt: zod.date(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
 });
 
 /**
@@ -796,7 +796,7 @@ export const GetPpapResponse = zod.object({
   id: zod.number(),
   bomItemId: zod.number(),
   submissionLevel: zod.number(),
-  customerDueDate: zod.date().nullish(),
+  customerDueDate: zod.string().nullish(),
   designRecordsStatus: zod.string().optional(),
   authEngChangeStatus: zod.string().optional(),
   customerEngApprovalStatus: zod.string().optional(),
@@ -816,8 +816,8 @@ export const GetPpapResponse = zod.object({
   customerSpecificStatus: zod.string().optional(),
   pswStatus: zod.string().optional(),
   overallStatus: zod.string(),
-  createdAt: zod.date(),
-  updatedAt: zod.date(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
 });
 
 /**
@@ -829,7 +829,7 @@ export const UpdatePpapParams = zod.object({
 
 export const UpdatePpapBody = zod.object({
   submissionLevel: zod.number().optional(),
-  customerDueDate: zod.date().optional(),
+  customerDueDate: zod.string().optional(),
   designRecordsStatus: zod.string().optional(),
   authEngChangeStatus: zod.string().optional(),
   customerEngApprovalStatus: zod.string().optional(),
@@ -854,7 +854,7 @@ export const UpdatePpapResponse = zod.object({
   id: zod.number(),
   bomItemId: zod.number(),
   submissionLevel: zod.number(),
-  customerDueDate: zod.date().nullish(),
+  customerDueDate: zod.string().nullish(),
   designRecordsStatus: zod.string().optional(),
   authEngChangeStatus: zod.string().optional(),
   customerEngApprovalStatus: zod.string().optional(),
@@ -874,8 +874,8 @@ export const UpdatePpapResponse = zod.object({
   customerSpecificStatus: zod.string().optional(),
   pswStatus: zod.string().optional(),
   overallStatus: zod.string(),
-  createdAt: zod.date(),
-  updatedAt: zod.date(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
 });
 
 /**
@@ -902,13 +902,13 @@ export const ListIssuesResponseItem = zod.object({
     "Closed",
   ]),
   owner: zod.string().nullish(),
-  dueDate: zod.date().nullish(),
+  dueDate: zod.string().nullish(),
   containmentAction: zod.string().nullish(),
   rootCause: zod.string().nullish(),
   correctiveAction: zod.string().nullish(),
   verificationNotes: zod.string().nullish(),
-  createdAt: zod.date(),
-  updatedAt: zod.date(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
 });
 export const ListIssuesResponse = zod.array(ListIssuesResponseItem);
 
@@ -926,7 +926,7 @@ export const CreateIssueBody = zod.object({
   processNodeId: zod.number().optional(),
   severity: zod.enum(["Critical", "Major", "Minor"]),
   owner: zod.string().optional(),
-  dueDate: zod.date().optional(),
+  dueDate: zod.string().optional(),
 });
 
 /**
@@ -951,7 +951,7 @@ export const UpdateIssueBody = zod.object({
     ])
     .optional(),
   owner: zod.string().optional(),
-  dueDate: zod.date().optional(),
+  dueDate: zod.string().optional(),
   containmentAction: zod.string().optional(),
   rootCause: zod.string().optional(),
   correctiveAction: zod.string().optional(),
@@ -975,13 +975,13 @@ export const UpdateIssueResponse = zod.object({
     "Closed",
   ]),
   owner: zod.string().nullish(),
-  dueDate: zod.date().nullish(),
+  dueDate: zod.string().nullish(),
   containmentAction: zod.string().nullish(),
   rootCause: zod.string().nullish(),
   correctiveAction: zod.string().nullish(),
   verificationNotes: zod.string().nullish(),
-  createdAt: zod.date(),
-  updatedAt: zod.date(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
 });
 
 /**
@@ -996,11 +996,11 @@ export const ListMilestonesResponseItem = zod.object({
   programId: zod.number(),
   name: zod.string(),
   sopOffsetWeeks: zod.number().nullish(),
-  plannedDate: zod.date().nullish(),
-  actualDate: zod.date().nullish(),
+  plannedDate: zod.string().nullish(),
+  actualDate: zod.string().nullish(),
   status: zod.enum(["On Track", "At Risk", "Late", "Complete"]),
   notes: zod.string().nullish(),
-  createdAt: zod.date(),
+  createdAt: zod.string(),
 });
 export const ListMilestonesResponse = zod.array(ListMilestonesResponseItem);
 
@@ -1014,8 +1014,8 @@ export const UpdateMilestoneParams = zod.object({
 export const UpdateMilestoneBody = zod.object({
   name: zod.string().optional(),
   sopOffsetWeeks: zod.number().optional(),
-  plannedDate: zod.date().optional(),
-  actualDate: zod.date().optional(),
+  plannedDate: zod.string().optional(),
+  actualDate: zod.string().optional(),
   status: zod.enum(["On Track", "At Risk", "Late", "Complete"]).optional(),
   notes: zod.string().optional(),
 });
@@ -1025,11 +1025,11 @@ export const UpdateMilestoneResponse = zod.object({
   programId: zod.number(),
   name: zod.string(),
   sopOffsetWeeks: zod.number().nullish(),
-  plannedDate: zod.date().nullish(),
-  actualDate: zod.date().nullish(),
+  plannedDate: zod.string().nullish(),
+  actualDate: zod.string().nullish(),
   status: zod.enum(["On Track", "At Risk", "Late", "Complete"]),
   notes: zod.string().nullish(),
-  createdAt: zod.date(),
+  createdAt: zod.string(),
 });
 
 /**
@@ -1050,7 +1050,7 @@ export const ListDocumentsResponseItem = zod.object({
   category: zod.string(),
   version: zod.number().nullish(),
   uploadedBy: zod.string().nullish(),
-  createdAt: zod.date(),
+  createdAt: zod.string(),
 });
 export const ListDocumentsResponse = zod.array(ListDocumentsResponseItem);
 
@@ -1067,7 +1067,7 @@ export const GetChatHistoryResponseItem = zod.object({
   role: zod.enum(["user", "assistant"]),
   content: zod.string(),
   workspaceAction: zod.string().nullish(),
-  createdAt: zod.date(),
+  createdAt: zod.string(),
 });
 export const GetChatHistoryResponse = zod.array(GetChatHistoryResponseItem);
 
@@ -1149,18 +1149,18 @@ export const GetDashboardTimingParams = zod.object({
 });
 
 export const GetDashboardTimingResponse = zod.object({
-  sopDate: zod.date(),
+  sopDate: zod.string(),
   milestones: zod.array(
     zod.object({
       id: zod.number(),
       programId: zod.number(),
       name: zod.string(),
       sopOffsetWeeks: zod.number().nullish(),
-      plannedDate: zod.date().nullish(),
-      actualDate: zod.date().nullish(),
+      plannedDate: zod.string().nullish(),
+      actualDate: zod.string().nullish(),
       status: zod.enum(["On Track", "At Risk", "Late", "Complete"]),
       notes: zod.string().nullish(),
-      createdAt: zod.date(),
+      createdAt: zod.string(),
     }),
   ),
   toolingTimelines: zod.array(
@@ -1178,34 +1178,34 @@ export const GetDashboardTimingResponse = zod.object({
             toolBuilder: zod.string().nullish(),
             toolLocation: zod.string().nullish(),
             cavitation: zod.string().nullish(),
-            designReleasePlanned: zod.date().nullish(),
-            designReleaseActual: zod.date().nullish(),
-            steelCutPlanned: zod.date().nullish(),
-            steelCutActual: zod.date().nullish(),
-            t1Planned: zod.date().nullish(),
-            t1Actual: zod.date().nullish(),
+            designReleasePlanned: zod.string().nullish(),
+            designReleaseActual: zod.string().nullish(),
+            steelCutPlanned: zod.string().nullish(),
+            steelCutActual: zod.string().nullish(),
+            t1Planned: zod.string().nullish(),
+            t1Actual: zod.string().nullish(),
             t1Status: zod.string().nullish(),
             t1Notes: zod.string().nullish(),
-            t2Planned: zod.date().nullish(),
-            t2Actual: zod.date().nullish(),
+            t2Planned: zod.string().nullish(),
+            t2Actual: zod.string().nullish(),
             t2Status: zod.string().nullish(),
             t2Notes: zod.string().nullish(),
-            t3TfPlanned: zod.date().nullish(),
-            t3TfActual: zod.date().nullish(),
+            t3TfPlanned: zod.string().nullish(),
+            t3TfActual: zod.string().nullish(),
             t3TfStatus: zod.string().nullish(),
             t3TfNotes: zod.string().nullish(),
-            toolApprovalDate: zod.date().nullish(),
+            toolApprovalDate: zod.string().nullish(),
             overallStatus: zod.enum([
               "On Track",
               "At Risk",
               "Behind",
               "Complete",
             ]),
-            costQuoted: zod.number().nullish(),
-            costActual: zod.number().nullish(),
+            costQuoted: zod.string().nullish(),
+            costActual: zod.string().nullish(),
             poNumber: zod.string().nullish(),
-            createdAt: zod.date(),
-            updatedAt: zod.date(),
+            createdAt: zod.string(),
+            updatedAt: zod.string(),
           }),
         )
         .optional(),

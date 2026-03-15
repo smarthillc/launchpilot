@@ -66,7 +66,7 @@ export function SupplierScorecard() {
                 >
                   <td className="px-4 py-3 font-medium text-slate-200">{supplier.name}</td>
                   <td className="px-4 py-3 font-mono text-slate-400 text-xs">{supplier.code || "—"}</td>
-                  <td className="px-4 py-3">{getRiskBadge(supplier.riskRating)}</td>
+                  <td className="px-4 py-3">{getRiskBadge(supplier.riskRating ?? null)}</td>
                   <td className="px-4 py-3">
                     <ScoreBar score={supplier.qualityScore ?? 0} color={
                       (supplier.qualityScore ?? 0) >= 90 ? "bg-green-500" :
@@ -114,7 +114,7 @@ export function SupplierScorecard() {
               <div className="pt-3 border-t border-slate-700 space-y-2">
                 <div className="flex justify-between">
                   <span className="text-slate-500">Risk</span>
-                  {getRiskBadge(selected.riskRating)}
+                  {getRiskBadge(selected.riskRating ?? null)}
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-slate-500">Quality</span>

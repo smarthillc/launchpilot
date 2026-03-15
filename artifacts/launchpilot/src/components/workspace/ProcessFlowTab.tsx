@@ -12,6 +12,7 @@ import {
   type Node,
   type Edge,
   type Connection,
+  Position,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { useGetProcessFlow, useListProcessFlows } from "@workspace/api-client-react";
@@ -53,8 +54,8 @@ const getLayoutedElements = (nodes: FlowNode[], edges: Edge[], direction = 'TB')
     const pos = g.node(node.id);
     return {
       ...node,
-      targetPosition: isHorizontal ? 'left' as const : 'top' as const,
-      sourcePosition: isHorizontal ? 'right' as const : 'bottom' as const,
+      targetPosition: isHorizontal ? Position.Left : Position.Top,
+      sourcePosition: isHorizontal ? Position.Right : Position.Bottom,
       position: {
         x: pos.x - 40,
         y: pos.y - 40,

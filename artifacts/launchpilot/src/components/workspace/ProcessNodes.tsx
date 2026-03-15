@@ -1,4 +1,4 @@
-import { Handle, Position, type NodeProps } from '@xyflow/react';
+import { Handle, Position } from '@xyflow/react';
 import { Settings, Search, Truck, Box, Clock, RefreshCw, HelpCircle, ArrowDownToLine, ArrowUpFromLine } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
@@ -28,13 +28,10 @@ function NodeWrapper({ children, title, isSelected, className }: NodeWrapperProp
   );
 }
 
-interface FlowNodeData {
-  label: string;
-  stepNumber: number;
-  [key: string]: unknown;
+interface FlowNodeProps {
+  data: { label: string; stepNumber: number; [key: string]: unknown };
+  selected?: boolean;
 }
-
-type FlowNodeProps = NodeProps<FlowNodeData>;
 
 export const ReceiveNode = ({ data, selected }: FlowNodeProps) => (
   <NodeWrapper title={`Step ${data.stepNumber}: ${data.label}`} isSelected={!!selected} className="rounded-xl">
